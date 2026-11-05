@@ -51,7 +51,11 @@ Confira o valor sugerido, informe a data e o documento (OB, NL ou NE). A janela 
 e cada parcela paga é subtraída dele. Por exemplo, em um contrato de R$ 2.000.000,00 com parcela de R$ 250.000,00:
 R$ 1.750.000,00 depois da 1ª, R$ 1.500.000,00 depois da 2ª, e assim por diante.
 
-Registrou errado? Clique em **Desfazer** na linha da parcela.
+**Ordem bancária (OB):** anexe o comprovante (**PDF, JPG ou PNG, até 20 MB**) já na janela do pagamento ou depois, em
+**📎 Anexar OB** na linha da parcela. Quem pode ver o processo clica em **📄 Abrir OB**. Anexou o arquivo errado? Use
+**Trocar OB**; o arquivo anterior é apagado.
+
+Registrou errado? Clique em **Desfazer** na linha da parcela. A OB anexada a ela também é apagada.
 
 **Avisos do extrato:**
 

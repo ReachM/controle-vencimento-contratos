@@ -303,12 +303,32 @@ class LembreteForm(forms.ModelForm):
         return [{"dias": dias, "data": (hoje + timedelta(days=dias)).isoformat()} for dias in (7, 15, 30)]
 
 
-class PagamentoForm(forms.ModelForm):
+def _campo_ob(required=False):
+    return forms.FileField(
+        label="Ordem bancária — OB (PDF, JPG ou PNG, até 20 MB)", required=required,
+        widget=forms.FileInput(attrs={"accept": arquivos.EXTENSOES_ACEITAS}),
+    )
+
+
+class ValidaOb:
+    def clean_ob(self):
+        arquivo = self.cleaned_data.get("ob")
+        self.tipo_ob = arquivos.validar_arquivo(arquivo) if arquivo else ""
+        return arquivo
+
+
+class AnexoObForm(ValidaOb, forms.Form):
+    ob = _campo_ob(required=True)
+    campos_largos = {"ob"}
+
+
+class PagamentoForm(ValidaOb, forms.ModelForm):
     data_pagamento = _campo_data("Data do pagamento")
     confirmar_excesso = forms.BooleanField(
         label="Já conferi: registrar mesmo assim", required=False, widget=forms.CheckboxInput,
     )
-    campos_largos = {"documento"}
+    ob = _campo_ob()
+    campos_largos = {"documento", "ob"}
 
     class Meta:
         model = Pagamento

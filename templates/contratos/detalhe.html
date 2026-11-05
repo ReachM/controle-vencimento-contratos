@@ -60,6 +60,7 @@
                 <td class="num">{{ x.vencimento|date:"d/m/Y" }}</td>
                 <td>
                   {% if x.situacao == "paga" %}<span class="badge b-regular">Paga</span><div class="small muted">paga em {{ x.pagamento.data_pagamento|date:"d/m/Y" }}{% if x.pagamento.registrado_por_nome %} por {{ x.pagamento.registrado_por_nome }}{% endif %}{% if x.pagamento.documento %} · {{ x.pagamento.documento }}{% endif %}</div>
+                  {% if x.pagamento.ob_arquivo %}<div class="small"><a href="{% url 'contratos:arquivo_ob' x.pagamento.pk %}" target="_blank" rel="noopener" title="{{ x.pagamento.ob_nome_original }}">📄 Abrir OB</a></div>{% else %}<div class="small muted">OB não anexada</div>{% endif %}
                   {% elif x.situacao == "antes_do_cadastro" %}<span class="badge b-encerrado">Antes do cadastro</span>
                   {% elif x.situacao == "nao_paga" %}<span class="badge b-encerrado">Não paga</span>
                   {% elif x.situacao == "atrasada" %}<span class="badge b-vencido">Atrasada {{ x.dias_atraso }}d</span>
@@ -68,7 +69,7 @@
                 </td>
                 <td class="num r">{% if x.pagamento %}<b>− {{ x.pagamento.valor_pago|brl }}</b>{% elif x.situacao == "antes_do_cadastro" %}<span class="muted">—</span>{% else %}<span class="muted">(− {{ x.previsto|brl }})</span>{% endif %}</td>
                 <td class="num r">{% if x.pagamento %}<b>{{ x.saldo|brl }}</b>{% else %}<span class="{% if x.saldo < 0 %}texto-vermelho{% else %}muted{% endif %}" title="Valor devedor previsto se as parcelas forem pagas">{{ x.saldo|brl }}</span>{% endif %}</td>
-                <td>{% if pode_editar %}{% if x.pagamento %}<form method="post" action="{% url 'contratos:desfazer_pagamento' x.pagamento.pk %}" data-confirmar="Desfazer o pagamento de {{ x.rotulo_mes }} ({{ x.pagamento.valor_pago|brl }})? O valor volta para o valor devedor.">{% csrf_token %}<button class="btn sm ghost">Desfazer</button></form>{% else %}<a class="btn sm" href="{% url 'contratos:registrar_pagamento' p.pk x.mes %}" hx-get="{% url 'contratos:registrar_pagamento' p.pk x.mes %}" hx-target="#janela-conteudo">✔ Registrar</a>{% endif %}{% endif %}</td>
+                <td>{% if pode_editar %}{% if x.pagamento %}<div class="acoes fim"><a class="btn sm" href="{% url 'contratos:anexar_ob' x.pagamento.pk %}" hx-get="{% url 'contratos:anexar_ob' x.pagamento.pk %}" hx-target="#janela-conteudo">{% if x.pagamento.ob_arquivo %}Trocar OB{% else %}📎 Anexar OB{% endif %}</a><form method="post" action="{% url 'contratos:desfazer_pagamento' x.pagamento.pk %}" data-confirmar="Desfazer o pagamento de {{ x.rotulo_mes }} ({{ x.pagamento.valor_pago|brl }})? O valor volta para o valor devedor.{% if x.pagamento.ob_arquivo %} A OB anexada será apagada.{% endif %}">{% csrf_token %}<button class="btn sm ghost">Desfazer</button></form></div>{% else %}<a class="btn sm" href="{% url 'contratos:registrar_pagamento' p.pk x.mes %}" hx-get="{% url 'contratos:registrar_pagamento' p.pk x.mes %}" hx-target="#janela-conteudo">✔ Registrar</a>{% endif %}{% endif %}</td>
               </tr>
               {% endfor %}
             </tbody>

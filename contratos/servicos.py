@@ -27,7 +27,7 @@ CAMPOS_AUDITADOS = [
 ]
 ROTULOS_EXTRAS = {
     "gestor": "Gestor do contrato", "editores": "Autorizados a editar", "valor_acrescido": "Valor acrescido",
-    "valor_pago": "Valor pago",
+    "valor_pago": "Valor pago", "ob": "Ordem bancária",
 }
 CAMPOS_DINHEIRO_EXTRAS = {"valor_acrescido", "valor_pago"}
 ACOES_COM_DETALHE = ("edicao", "permissao", "aditivo", "aditivo_exclusao", "pagamento", "pagamento_desfeito")
@@ -189,11 +189,30 @@ def excluir_aditivo(request, aditivo):
 # ---------- Pagamentos ----------
 
 def _instantaneo_pagamento(pagamento):
-    return {
+    dados = {
         "mes_referencia": pagamento.mes_referencia, "data_vencimento": pagamento.data_vencimento,
         "valor_pago": pagamento.valor_pago, "data_pagamento": pagamento.data_pagamento,
         "documento": pagamento.documento,
     }
+    if pagamento.ob_arquivo:
+        dados["ob"] = pagamento.ob_nome_original
+    return dados
+
+
+def _apagar_do_disco_depois(arquivo):
+    """O arquivo só sai do disco depois que a alteração foi gravada no banco."""
+    nome, armazenamento = arquivo.name, arquivo.storage
+    if nome:
+        transaction.on_commit(lambda: armazenamento.delete(nome))
+
+
+def _preencher_ob(request, pagamento, arquivo, tipo):
+    pagamento.ob_arquivo = arquivo
+    pagamento.ob_nome_original = nome_seguro(arquivo.name)
+    pagamento.ob_tipo = tipo
+    pagamento.ob_tamanho = arquivo.size
+    pagamento.ob_anexada_por_nome = request.user.nome
+    pagamento.ob_anexada_em = timezone.now()
 
 
 @transaction.atomic
@@ -207,6 +226,9 @@ def registrar_pagamento(request, processo, form, mes, vencimento):
     pagamento.data_vencimento = vencimento
     pagamento.registrado_por = request.user
     pagamento.registrado_por_nome = request.user.nome
+    arquivo = form.cleaned_data.get("ob")
+    if arquivo:
+        _preencher_ob(request, pagamento, arquivo, form.tipo_ob)
     pagamento.save()
     registrar(request, "pagamento", "Pagamento", pagamento.pk, f"Pagamento de {mes_referencia(mes)} registrado",
               depois=_instantaneo_pagamento(pagamento), processo=travado)
@@ -218,7 +240,25 @@ def desfazer_pagamento(request, pagamento):
     registrar(request, "pagamento_desfeito", "Pagamento", pagamento.pk,
               f"Pagamento de {mes_referencia(pagamento.mes_referencia)} desfeito",
               antes=_instantaneo_pagamento(pagamento), processo=pagamento.processo)
+    arquivo = pagamento.ob_arquivo
     pagamento.delete()
+    _apagar_do_disco_depois(arquivo)
+
+
+@transaction.atomic
+def anexar_ob(request, pagamento, form):
+    """Anexa a OB a um pagamento já registrado ou troca a atual. Retorna se houve troca."""
+    travado = Pagamento.objects.select_for_update().get(pk=pagamento.pk)
+    anterior = travado.ob_arquivo
+    nome_anterior = travado.ob_nome_original if anterior else None
+    _preencher_ob(request, travado, form.cleaned_data["ob"], form.tipo_ob)
+    travado.save()
+    registrar(request, "pagamento", "Pagamento", travado.pk,
+              f"OB {'trocada' if nome_anterior else 'anexada'}: parcela de {mes_referencia(travado.mes_referencia)}",
+              antes={"ob": nome_anterior} if nome_anterior else None, depois={"ob": travado.ob_nome_original},
+              processo=pagamento.processo)
+    _apagar_do_disco_depois(anterior)
+    return bool(nome_anterior)
 
 
 # ---------- Publicações do Diário Oficial ----------
@@ -260,10 +300,9 @@ def excluir_publicacao(request, publicacao):
     registrar(request, "publicacao", "PublicacaoDOE", publicacao.pk,
               f"Publicação excluída: {publicacao.get_tipo_display()}",
               antes=_instantaneo_publicacao(publicacao), processo=publicacao.processo)
-    arquivo, armazenamento = publicacao.arquivo.name, publicacao.arquivo.storage
+    arquivo = publicacao.arquivo
     publicacao.delete()
-    if arquivo:  # o arquivo só sai do disco depois que a exclusão foi gravada no banco
-        transaction.on_commit(lambda: armazenamento.delete(arquivo))
+    _apagar_do_disco_depois(arquivo)
 
 
 # ---------- Lembretes ----------

@@ -1,4 +1,4 @@
-{% load formatos %}<form method="post" action="{{ url_form }}" {% if em_janela %}hx-post="{{ url_form }}" hx-target="#janela-conteudo"{% endif %}>{% csrf_token %}
+{% load formatos %}<form method="post" action="{{ url_form }}" enctype="multipart/form-data" {% if em_janela %}hx-post="{{ url_form }}" hx-target="#janela-conteudo" hx-encoding="multipart/form-data"{% endif %}>{% csrf_token %}
   {% include "parciais/janela_cabecalho.html" with titulo=titulo_janela subtitulo=subtitulo_janela %}
   <div class="modal-b form-grid">
     {% for campo in form %}
@@ -15,6 +15,7 @@
       <label class="check mt-6">{{ form.confirmar_excesso }} {{ form.confirmar_excesso.label }}</label>
     </div>
     {% endif %}
+    {% if form.is_bound and form.errors %}<div class="full hint">Se você já tinha escolhido a OB, selecione o arquivo novamente.</div>{% endif %}
   </div>
   {% include "parciais/janela_rodape.html" with rotulo="✔ Confirmar pagamento" %}
 </form>

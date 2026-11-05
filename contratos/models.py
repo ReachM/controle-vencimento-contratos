@@ -210,35 +210,6 @@ class TermoAditivo(models.Model):
         return f"{self.identificacao} ({self.get_tipo_display()})"
 
 
-class Pagamento(models.Model):
-    processo = models.ForeignKey(Processo, on_delete=models.PROTECT, related_name="pagamentos")
-    mes_referencia = models.CharField(
-        "mês de referência", max_length=7,
-        validators=[RegexValidator(r"^\d{4}-(0[1-9]|1[0-2])$", "Use o formato AAAA-MM.")],
-    )
-    data_vencimento = models.DateField("data de vencimento")
-    valor_pago = _dinheiro("valor pago", validators=[MinValueValidator(Decimal("0.01"))])
-    data_pagamento = models.DateField("data do pagamento")
-    documento = models.CharField("documento (OB/NL/NE)", max_length=60, blank=True)
-    registrado_por = models.ForeignKey(
-        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+",
-    )
-    registrado_por_nome = models.CharField("registrado por", max_length=150, blank=True)
-    registrado_em = models.DateTimeField("registrado em", auto_now_add=True)
-
-    class Meta:
-        verbose_name = "pagamento"
-        verbose_name_plural = "pagamentos"
-        ordering = ["mes_referencia"]
-        constraints = [
-            models.UniqueConstraint(fields=["processo", "mes_referencia"], name="pagamento_mes_unico_por_processo"),
-            models.CheckConstraint(condition=Q(valor_pago__gt=0), name="pagamento_valor_positivo"),
-        ]
-
-    def __str__(self):
-        return f"{self.processo.numero_contrato} — {self.mes_referencia}"
-
-
 class ArmazenamentoPrivado(FileSystemStorage):
     """Pasta fora da área pública: o download só acontece pela view que exige login."""
 
@@ -262,6 +233,49 @@ def _caminho_arquivo(instancia, nome):
     # Nome aleatório no disco; o nome original fica em arquivo_nome_original.
     extensao = PurePosixPath(nome).suffix.lower()
     return f"doe/{uuid.uuid4().hex}{extensao}"
+
+
+def _caminho_ob(instancia, nome):
+    # Nome aleatório no disco; o nome original fica em ob_nome_original.
+    extensao = PurePosixPath(nome).suffix.lower()
+    return f"ob/{uuid.uuid4().hex}{extensao}"
+
+
+class Pagamento(models.Model):
+    processo = models.ForeignKey(Processo, on_delete=models.PROTECT, related_name="pagamentos")
+    mes_referencia = models.CharField(
+        "mês de referência", max_length=7,
+        validators=[RegexValidator(r"^\d{4}-(0[1-9]|1[0-2])$", "Use o formato AAAA-MM.")],
+    )
+    data_vencimento = models.DateField("data de vencimento")
+    valor_pago = _dinheiro("valor pago", validators=[MinValueValidator(Decimal("0.01"))])
+    data_pagamento = models.DateField("data do pagamento")
+    documento = models.CharField("documento (OB/NL/NE)", max_length=60, blank=True)
+    ob_arquivo = models.FileField(
+        "ordem bancária", upload_to=_caminho_ob, storage=_armazenamento_privado, blank=True, max_length=255,
+    )
+    ob_nome_original = models.CharField("nome original da OB", max_length=255, blank=True)
+    ob_tipo = models.CharField("tipo do arquivo da OB", max_length=50, blank=True)
+    ob_tamanho = models.PositiveIntegerField("tamanho da OB", null=True, blank=True)
+    ob_anexada_por_nome = models.CharField("OB anexada por", max_length=150, blank=True)
+    ob_anexada_em = models.DateTimeField("OB anexada em", null=True, blank=True)
+    registrado_por = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+",
+    )
+    registrado_por_nome = models.CharField("registrado por", max_length=150, blank=True)
+    registrado_em = models.DateTimeField("registrado em", auto_now_add=True)
+
+    class Meta:
+        verbose_name = "pagamento"
+        verbose_name_plural = "pagamentos"
+        ordering = ["mes_referencia"]
+        constraints = [
+            models.UniqueConstraint(fields=["processo", "mes_referencia"], name="pagamento_mes_unico_por_processo"),
+            models.CheckConstraint(condition=Q(valor_pago__gt=0), name="pagamento_valor_positivo"),
+        ]
+
+    def __str__(self):
+        return f"{self.processo.numero_contrato} — {self.mes_referencia}"
 
 
 class PublicacaoDOE(models.Model):

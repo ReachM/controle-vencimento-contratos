@@ -1,0 +1,8 @@
+{% url 'contratos:anexar_ob' pagamento.pk as url_form %}<form method="post" action="{{ url_form }}" enctype="multipart/form-data" {% if em_janela %}hx-post="{{ url_form }}" hx-target="#janela-conteudo" hx-encoding="multipart/form-data"{% endif %}>{% csrf_token %}
+  {% include "parciais/janela_cabecalho.html" with titulo="Anexar ordem bancária (OB)" subtitulo=rotulo_mes %}
+  <div class="modal-b form-grid">
+    {% for campo in form %}{% include "parciais/campo.html" %}{% endfor %}
+    {% if pagamento.ob_arquivo %}<div class="full aviso">Esta parcela já tem a OB <b>{{ pagamento.ob_nome_original }}</b>. O novo arquivo substitui o atual, que será apagado.</div>{% endif %}
+  </div>
+  {% include "parciais/janela_rodape.html" with rotulo="📎 Anexar" %}
+</form>

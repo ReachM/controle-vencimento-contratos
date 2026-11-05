@@ -15,6 +15,7 @@ from .formatos import largura_css, mes_referencia, percentual
 from .forms import (
     SUGESTOES_LEMBRETE,
     AditivoForm,
+    AnexoObForm,
     ConfiguracaoForm,
     EditoresForm,
     ImportarForm,
@@ -214,7 +215,7 @@ def registrar_pagamento(request, pk, mes):
     if any(p.mes_referencia == mes for p in processo.pagamentos.all()):
         messages.error(request, f"A parcela de {mes_referencia(mes)} já foi registrada.")
         return redirecionar(request, voltar)
-    form = PagamentoForm(request.POST or None, processo=processo)
+    form = PagamentoForm(request.POST or None, request.FILES or None, processo=processo)
     if request.method == "POST" and form.is_valid():
         try:
             servicos.registrar_pagamento(request, processo, form, mes, parcelas[mes])
@@ -234,14 +235,53 @@ def registrar_pagamento(request, pk, mes):
     })
 
 
+def _obter_pagamento(pk):
+    return get_object_or_404(Pagamento.objects.select_related("processo").prefetch_related("processo__editores"),
+                             pk=pk, processo__excluido_em__isnull=True)
+
+
+def _entregar_arquivo(request, campo, tipo, nome, modelo, pk, processo):
+    """Download protegido: exige login, e o registro precisa pertencer a um processo não excluído."""
+    if not campo:
+        raise Http404
+    try:
+        conteudo = campo.open("rb")
+    except FileNotFoundError as erro:
+        raise Http404 from erro
+    registrar(request, "download", modelo, pk, f"Arquivo aberto: {nome}", processo=processo)
+    resposta = FileResponse(conteudo, content_type=tipo, filename=nome)
+    resposta["Cache-Control"] = "private, no-store"
+    return resposta
+
+
 @require_POST
 def desfazer_pagamento(request, pk):
-    pagamento = get_object_or_404(Pagamento.objects.select_related("processo").prefetch_related("processo__editores"),
-                                  pk=pk, processo__excluido_em__isnull=True)
+    pagamento = _obter_pagamento(pk)
     _exigir_edicao(request, pagamento.processo)
     servicos.desfazer_pagamento(request, pagamento)
     messages.success(request, f"Pagamento de {mes_referencia(pagamento.mes_referencia)} desfeito.")
     return redirect("contratos:detalhe", pk=pagamento.processo_id)
+
+
+def anexar_ob(request, pk):
+    pagamento = _obter_pagamento(pk)
+    _exigir_edicao(request, pagamento.processo)
+    voltar = reverse("contratos:detalhe", args=[pagamento.processo_id])
+    form = AnexoObForm(request.POST or None, request.FILES or None)
+    if request.method == "POST" and form.is_valid():
+        trocada = servicos.anexar_ob(request, pagamento, form)
+        messages.success(request, "OB trocada." if trocada else "OB anexada.")
+        return redirecionar(request, voltar)
+    return render_janela(request, "contratos/_form_ob.html", {
+        "form": form, "pagamento": pagamento, "url_cancelar": voltar,
+        "rotulo_mes": f"Parcela de {mes_referencia(pagamento.mes_referencia)}",
+    })
+
+
+def arquivo_ob(request, pk):
+    pagamento = _obter_pagamento(pk)
+    return _entregar_arquivo(request, pagamento.ob_arquivo, pagamento.ob_tipo, pagamento.ob_nome_original,
+                             "Pagamento", pagamento.pk, pagamento.processo)
 
 
 def valor_antes(request, pk):
@@ -284,19 +324,9 @@ def _obter_publicacao(pk):
 
 
 def arquivo_publicacao(request, pk):
-    """Download protegido: exige login e a publicação precisa pertencer a um processo não excluído."""
     publicacao = _obter_publicacao(pk)
-    if not publicacao.arquivo:
-        raise Http404
-    try:
-        conteudo = publicacao.arquivo.open("rb")
-    except FileNotFoundError as erro:
-        raise Http404 from erro
-    registrar(request, "download", "PublicacaoDOE", publicacao.pk, f"Arquivo aberto: {publicacao.arquivo_nome_original}",
-              processo=publicacao.processo)
-    resposta = FileResponse(conteudo, content_type=publicacao.arquivo_tipo, filename=publicacao.arquivo_nome_original)
-    resposta["Cache-Control"] = "private, no-store"
-    return resposta
+    return _entregar_arquivo(request, publicacao.arquivo, publicacao.arquivo_tipo, publicacao.arquivo_nome_original,
+                             "PublicacaoDOE", publicacao.pk, publicacao.processo)
 
 
 @require_POST

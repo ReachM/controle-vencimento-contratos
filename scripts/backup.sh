@@ -1,5 +1,5 @@
 #!/bin/sh
-# Backup do banco e dos arquivos do Diário Oficial (instalação com Docker).
+# Backup do banco e dos arquivos anexados: Diário Oficial e OB (instalação com Docker).
 # Uso: sh scripts/backup.sh /caminho/do/outro/disco
 # Guarde em OUTRO disco ou OUTRA máquina: backup no mesmo disco não protege contra falha do disco.
 # Agendamento diário às 22h (crontab -e):

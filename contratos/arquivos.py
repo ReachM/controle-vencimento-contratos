@@ -1,4 +1,4 @@
-"""Validação dos arquivos do Diário Oficial: confere o conteúdo real, não só o nome ou o tipo informado."""
+"""Validação dos arquivos anexados (Diário Oficial e OB): confere o conteúdo real, não só o nome ou o tipo informado."""
 from pathlib import PurePosixPath, PureWindowsPath
 
 from django.core.exceptions import ValidationError
