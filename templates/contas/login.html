@@ -1,0 +1,19 @@
+{% extends "base_auth.html" %}
+{% block titulo %}Entrar — Controle de Vencimentos de Contratos{% endblock %}
+{% block formulario %}
+<form class="auth-card" method="post">{% csrf_token %}
+  <h2>Entrar</h2>
+  <p class="muted">Acesse com seu usuário e senha.</p>
+  {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+  <label class="f" for="{{ form.login.id_for_label }}">Usuário</label>{{ form.login }}
+  <label class="f" for="{{ form.senha.id_for_label }}">Senha</label>
+  <div class="pw">{{ form.senha }}<button type="button" class="pw-toggle" data-ver-senha aria-label="Mostrar ou ocultar a senha" title="Mostrar/ocultar senha">👁</button></div>
+  <label class="check mt-12">{{ form.manter }} {{ form.manter.label }}</label>
+  {% include "parciais/erros_gerais.html" %}
+  {% for mensagem in messages %}<div class="{% if mensagem.tags == 'success' %}auth-ok{% else %}auth-err{% endif %}" role="status">{{ mensagem }}</div>{% endfor %}
+  <button class="btn primary block">Entrar</button>
+  <div class="auth-sep"><span>ou</span></div>
+  <a class="btn block mt-0" href="{% url 'contas:solicitar' %}">📝 Solicitar cadastro</a>
+  <p class="small muted centro mt-14">Esqueceu a senha? Procure o administrador do sistema.</p>
+</form>
+{% endblock %}

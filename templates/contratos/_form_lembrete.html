@@ -1,0 +1,12 @@
+<form method="post" action="{{ url_form }}" {% if em_janela %}hx-post="{{ url_form }}" hx-target="#janela-conteudo"{% endif %}>{% csrf_token %}
+  <input type="hidden" name="next" value="{{ next }}">
+  {% include "parciais/janela_cabecalho.html" with titulo=titulo_janela subtitulo=subtitulo_janela %}
+  <div class="modal-b form-grid">
+    {% for campo in form %}
+      {% include "parciais/campo.html" %}
+      {% if campo.name == "data" %}<div class="atalhos">{% for atalho in form.atalhos_de_data %}<button type="button" class="btn sm" data-atalho-data="{{ atalho.data }}">+{{ atalho.dias }} dias</button>{% endfor %}</div>{% endif %}
+    {% endfor %}
+    <datalist id="sugestoes-lembrete">{% for s in sugestoes %}<option value="{{ s }}"></option>{% endfor %}</datalist>
+  </div>
+  {% include "parciais/janela_rodape.html" with rotulo="Salvar lembrete" %}
+</form>

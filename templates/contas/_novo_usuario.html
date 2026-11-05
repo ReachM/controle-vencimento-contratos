@@ -1,0 +1,5 @@
+<form method="post" action="{% url 'contas:novo_usuario' %}" autocomplete="off" {% if em_janela %}hx-post="{% url 'contas:novo_usuario' %}" hx-target="#janela-conteudo"{% endif %}>{% csrf_token %}
+  {% include "parciais/janela_cabecalho.html" with titulo="Cadastrar usuário diretamente" subtitulo="O usuário já fica autorizado e precisará trocar a senha no primeiro acesso" %}
+  <div class="modal-b form-grid">{% for campo in form %}{% include "parciais/campo.html" %}{% endfor %}</div>
+  {% include "parciais/janela_rodape.html" with rotulo="Cadastrar usuário" %}
+</form>

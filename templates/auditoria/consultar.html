@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block titulo %}Auditoria — Controle de Vencimentos de Contratos{% endblock %}
+{% block conteudo %}
+<p class="small mt-0"><a class="link-discreto" href="{% url 'contas:configuracoes' %}">← Voltar para Configurações</a></p>
+<h2 class="page">Auditoria</h2>
+<p class="sub">Registro de acessos e de tudo o que altera dados. Consulta exclusiva de administradores.</p>
+<form class="card card-b form-filtros" method="get">
+  <div><label class="f" for="f-usuario">Usuário</label><select id="f-usuario" name="usuario"><option value="">Todos</option>{% for nome in nomes %}<option value="{{ nome }}" {% if nome == usuario %}selected{% endif %}>{{ nome }}</option>{% endfor %}</select></div>
+  <div><label class="f" for="f-processo">Processo</label><input type="search" id="f-processo" name="processo" value="{{ processo }}" placeholder="Nº do processo"></div>
+  <div><label class="f" for="f-acao">Ação</label><select id="f-acao" name="acao"><option value="">Todas</option>{% for valor, rotulo in acoes %}<option value="{{ valor }}" {% if valor == acao %}selected{% endif %}>{{ rotulo }}</option>{% endfor %}</select></div>
+  <div><label class="f" for="f-de">De</label><input type="date" id="f-de" name="de" value="{{ de }}"></div>
+  <div><label class="f" for="f-ate">Até</label><input type="date" id="f-ate" name="ate" value="{{ ate }}"></div>
+  <div class="filtro-botao"><button class="btn primary">Filtrar</button></div>
+</form>
+<div class="card mt-14"><div class="tbl-wrap"><table>
+  <thead><tr><th>Quando</th><th>Quem</th><th>Ação</th><th>Descrição</th><th>Processo</th><th>IP</th></tr></thead>
+  <tbody>
+    {% for l in linhas %}
+    <tr>
+      <td class="num sem-quebra">{{ l.log.quando|date:"d/m/Y H:i:s" }}</td>
+      <td>{{ l.log.usuario_nome|default:"—" }}</td>
+      <td class="sem-quebra">{{ l.acao }}</td>
+      <td>{{ l.log.descricao }}
+        {% if l.antes or l.depois %}<details class="detalhes-log"><summary>Valores</summary>
+          {% if l.antes %}<div class="small strong">Antes</div><pre>{{ l.antes }}</pre>{% endif %}
+          {% if l.depois %}<div class="small strong">Depois</div><pre>{{ l.depois }}</pre>{% endif %}
+        </details>{% endif %}
+      </td>
+      <td>{% if l.log.processo %}{% if l.log.processo.excluido_em %}{{ l.log.processo.numero_processo }} <span class="small muted">(excluído)</span>{% else %}<a class="link-discreto" href="{% url 'contratos:detalhe' l.log.processo_id %}">{{ l.log.processo.numero_processo }}</a>{% endif %}{% else %}—{% endif %}</td>
+      <td class="small sem-quebra">{{ l.log.ip|default:"—" }}</td>
+    </tr>
+    {% empty %}<tr><td colspan="6"><div class="empty">Nenhum registro encontrado.</div></td></tr>{% endfor %}
+  </tbody>
+</table></div></div>
+<div class="paginacao">
+  {% if pagina.has_previous %}<a class="btn sm" href="?{{ filtros_url }}&amp;pagina={{ pagina.previous_page_number }}">‹ Anterior</a>{% endif %}
+  <span class="small muted">Página {{ pagina.number }} de {{ pagina.paginator.num_pages }} · {{ pagina.paginator.count }} registro(s)</span>
+  {% if pagina.has_next %}<a class="btn sm" href="?{{ filtros_url }}&amp;pagina={{ pagina.next_page_number }}">Próxima ›</a>{% endif %}
+</div>
+{% endblock %}

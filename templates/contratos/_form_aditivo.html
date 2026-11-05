@@ -1,0 +1,17 @@
+{% url 'contratos:novo_aditivo' p.pk as url_form %}<form method="post" action="{{ url_form }}" {% if em_janela %}hx-post="{{ url_form }}" hx-target="#janela-conteudo"{% endif %}>{% csrf_token %}
+  {% include "parciais/janela_cabecalho.html" with titulo="Registrar termo aditivo" subtitulo=p.numero_processo %}
+  <div class="modal-b form-grid">
+    <div class="full small muted">Contrato {{ p.numero_contrato }} · vigência atual até <b>{{ p.data_fim|date:"d/m/Y" }}</b></div>
+    {% for campo in form %}
+      {% if campo.name != "confirmar_data" %}{% include "parciais/campo.html" %}{% endif %}
+    {% endfor %}
+    {% include "parciais/erros_gerais.html" %}
+    {% if form.tem_aviso_data %}
+    <div class="full auth-err" role="alert">
+      <div>{{ form.confirmar_data.errors.0 }}</div>
+      <label class="check mt-6">{{ form.confirmar_data }} {{ form.confirmar_data.label }}</label>
+    </div>
+    {% endif %}
+  </div>
+  {% include "parciais/janela_rodape.html" with rotulo="Registrar aditivo" %}
+</form>

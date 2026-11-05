@@ -1,0 +1,20 @@
+{% extends "base_auth.html" %}
+{% block titulo %}Primeiro acesso — Controle de Vencimentos de Contratos{% endblock %}
+{% block formulario %}
+{% if sem_codigo %}
+<div class="auth-card">
+  <h2>Primeiro acesso</h2>
+  <p class="muted">Ainda não existe administrador. Para criá-lo, execute no servidor:</p>
+  <pre class="comando">python manage.py criar_admin</pre>
+  <p class="small muted">Para usar esta tela, defina CODIGO_INSTALACAO no arquivo .env do servidor.</p>
+</div>
+{% else %}
+<form class="auth-card" method="post" autocomplete="off">{% csrf_token %}
+  <h2>Primeiro acesso</h2>
+  <p class="muted">Crie a conta do <b>administrador</b>. É ele quem vai autorizar o acesso dos demais servidores.</p>
+  {% for campo in form %}{% include "parciais/campo.html" %}{% endfor %}
+  {% include "parciais/erros_gerais.html" %}
+  <button class="btn primary block">Criar conta e entrar</button>
+</form>
+{% endif %}
+{% endblock %}

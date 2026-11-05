@@ -1,0 +1,180 @@
+{% extends "base.html" %}
+{% load formatos %}
+{% block titulo %}{{ p.numero_processo }} — Controle de Vencimentos de Contratos{% endblock %}
+{% block conteudo %}
+<p class="small mt-0"><a class="link-discreto" href="{% url 'contratos:processos' %}">← Voltar para os processos</a></p>
+<article class="card">
+  <div class="modal-h">
+    <div>
+      <div class="small muted">Processo SGD</div>
+      <h2 class="titulo-processo">{{ p.numero_processo }}</h2>
+      <div class="linha-titulo mt-4"><span>Contrato <b>{{ p.numero_contrato }}</b></span>{% include "parciais/badge.html" %}{% if p.situacao != "encerrado" %}<span class="small muted">{{ resumo.texto_dias }}</span>{% endif %}</div>
+    </div>
+  </div>
+  <div class="modal-b">
+    {% if not pode_editar %}<div class="aviso">Você pode consultar este processo. Para editá-lo, peça autorização ao gestor ou a quem o cadastrou.</div>{% endif %}
+    {% if recomendacoes %}<ul class="recs mb-16">{% for r in recomendacoes %}<li class="{{ r.classe }}">{{ r.texto }}</li>{% endfor %}</ul>{% endif %}
+    <div class="info-grid">
+      <div class="col-inteira"><div class="k">Objeto</div><div class="v">{{ p.objeto }}</div></div>
+      <div><div class="k">Contratada</div><div class="v">{{ p.contratada }}</div><div class="small muted">{{ p.cnpj }}</div></div>
+      <div><div class="k">Modalidade</div><div class="v">{{ p.get_modalidade_display }}</div></div>
+      <div><div class="k">Setor</div><div class="v">{{ p.setor|default:"—" }}</div></div>
+      <div><div class="k">Gestor do contrato</div><div class="v">{{ p.gestor_exibicao|default:"—" }}</div>{% if gestor_sem_conta and p.situacao != "encerrado" %}<div class="small texto-azul">Gestor sem conta vinculada</div>{% endif %}</div>
+      <div><div class="k">Fiscal do contrato</div><div class="v">{{ p.fiscal|default:"—" }}</div></div>
+      <div><div class="k">Vigência atual</div><div class="v num">{{ p.data_inicio|date:"d/m/Y" }} a {{ p.data_fim|date:"d/m/Y" }}</div></div>
+      <div><div class="k">Dia do pagamento</div><div class="v">{% if p.dia_pagamento %}Todo dia {{ p.dia_pagamento }}{% else %}—{% endif %}</div>{% if proximo %}<div class="small {% if proximo_atrasado %}texto-vermelho{% endif %}">Próximo: {{ proximo|date:"d/m/Y" }} ({{ proximo_quando }})</div>{% endif %}</div>
+      <div><div class="k">Servidor responsável</div><div class="v">{{ p.cadastrado_por_nome|default:"—" }}</div><div class="small muted">cadastrado em {{ p.cadastrado_em|date:"d/m/Y" }}</div></div>
+    </div>
+    {% if p.observacoes %}<div class="section"><div class="small muted caixa-alta">Observações</div><div class="pre-linha">{{ p.observacoes }}</div></div>{% endif %}
+
+    <section class="section" id="valores">
+      <div class="section-h"><h4>💰 Valor do contrato e pagamentos</h4>
+        {% if pode_editar %}<div class="acoes">
+          {% if not p.dia_pagamento or not p.valor_parcela %}<a class="btn sm" href="{% url 'contratos:editar' p.pk %}" hx-get="{% url 'contratos:editar' p.pk %}" hx-target="#janela-conteudo">Informar parcela e dia do pagamento</a>{% endif %}
+          <a class="btn sm ghost" href="{% url 'contratos:valor_antes' p.pk %}" hx-get="{% url 'contratos:valor_antes' p.pk %}" hx-target="#janela-conteudo" title="Pagamentos feitos antes de o processo entrar no sistema">Pagos antes do cadastro</a>
+        </div>{% endif %}
+      </div>
+      <div class="box">
+        <div class="money-grid">
+          <div><div class="k">Valor total do contrato</div><div class="v num">{{ valor_total|brl }}</div>{% if aditivos_valor %}<div class="small muted">inicial {{ p.valor_inicial|brl }} + aditivos {{ aditivos_valor|brl }}</div>{% endif %}</div>
+          <div><div class="k">Parcela mensal</div><div class="v num">{% if p.valor_parcela %}{{ p.valor_parcela|brl }}{% else %}—{% endif %}</div><div class="small muted">{% if p.dia_pagamento %}todo dia {{ p.dia_pagamento }}{% else %}dia não informado{% endif %}{% if parcelas %} · {{ parcelas }} parcela(s) na vigência{% endif %}</div></div>
+          <div><div class="k">(−) Total pago</div><div class="v num">{{ total_pago|brl }}</div><div class="small muted">{{ pagas }} parcela(s) paga(s){% if p.valor_pago_antes %} + {{ p.valor_pago_antes|brl }} antes do cadastro{% endif %}</div></div>
+          <div><div class="k">(=) Valor devedor</div><div class="v num {% if valor_devedor <= 0 %}texto-verde{% else %}texto-vermelho{% endif %}">{{ valor_devedor|brl }}</div><div class="small muted">{% if valor_devedor <= 0 %}contrato quitado{% elif equivalente %}equivale a {{ equivalente }} parcela(s){% else %}ainda falta pagar{% endif %}</div></div>
+        </div>
+        <div class="area-barra">
+          <div class="bar barra-alta {{ classe_barra }}"><i style="width:{{ largura }}%"></i></div>
+          <div class="small mt-6">{{ perc_pago }} do contrato pago{% if atrasadas %} · <b class="texto-vermelho">{{ atrasadas }} parcela(s) em atraso ({{ divida|brl }})</b>{% endif %}{% if projecao.falta > 0 %} · <b class="texto-vermelho">o valor devedor não cobre as parcelas restantes — avaliar termo aditivo de valor (faltam {{ projecao.falta|brl }})</b>{% endif %}</div>
+        </div>
+        {% if not p.dia_pagamento %}
+        <div class="empty small borda-topo">Informe o dia do pagamento para gerar as parcelas.</div>
+        {% else %}
+        <div class="tbl-wrap extrato-rolagem">
+          <table class="extrato">
+            <thead><tr><th>Parcela</th><th>Vencimento</th><th>Situação</th><th class="r">Valor pago</th><th class="r">Valor devedor</th><th><span class="invisivel">Ações</span></th></tr></thead>
+            <tbody>
+              <tr class="ini"><td colspan="4"><b>Valor total do contrato</b></td><td class="num r"><b>{{ valor_total|brl }}</b></td><td></td></tr>
+              {% if p.valor_pago_antes %}<tr><td colspan="3">Pagamentos anteriores ao cadastro no sistema</td><td class="num r">− {{ p.valor_pago_antes|brl }}</td><td class="num r">{{ extrato_inicial|brl }}</td><td></td></tr>{% endif %}
+              {% for x in extrato.linhas %}
+              <tr class="{% if not x.pagamento %}prev{% endif %}">
+                <td class="num"><b>{{ x.numero }}ª</b> <span class="muted small">de {{ extrato.total }}</span><div class="small muted">ref. {{ x.rotulo_mes }}</div></td>
+                <td class="num">{{ x.vencimento|date:"d/m/Y" }}</td>
+                <td>
+                  {% if x.situacao == "paga" %}<span class="badge b-regular">Paga</span><div class="small muted">paga em {{ x.pagamento.data_pagamento|date:"d/m/Y" }}{% if x.pagamento.registrado_por_nome %} por {{ x.pagamento.registrado_por_nome }}{% endif %}{% if x.pagamento.documento %} · {{ x.pagamento.documento }}{% endif %}</div>
+                  {% elif x.situacao == "antes_do_cadastro" %}<span class="badge b-encerrado">Antes do cadastro</span>
+                  {% elif x.situacao == "nao_paga" %}<span class="badge b-encerrado">Não paga</span>
+                  {% elif x.situacao == "atrasada" %}<span class="badge b-vencido">Atrasada {{ x.dias_atraso }}d</span>
+                  {% elif x.situacao == "vence_hoje" %}<span class="badge b-alerta">Vence hoje</span>
+                  {% else %}<span class="badge b-lem">Prevista</span>{% endif %}
+                </td>
+                <td class="num r">{% if x.pagamento %}<b>− {{ x.pagamento.valor_pago|brl }}</b>{% elif x.situacao == "antes_do_cadastro" %}<span class="muted">—</span>{% else %}<span class="muted">(− {{ x.previsto|brl }})</span>{% endif %}</td>
+                <td class="num r">{% if x.pagamento %}<b>{{ x.saldo|brl }}</b>{% else %}<span class="{% if x.saldo < 0 %}texto-vermelho{% else %}muted{% endif %}" title="Valor devedor previsto se as parcelas forem pagas">{{ x.saldo|brl }}</span>{% endif %}</td>
+                <td>{% if pode_editar %}{% if x.pagamento %}<form method="post" action="{% url 'contratos:desfazer_pagamento' x.pagamento.pk %}" data-confirmar="Desfazer o pagamento de {{ x.rotulo_mes }} ({{ x.pagamento.valor_pago|brl }})? O valor volta para o valor devedor.">{% csrf_token %}<button class="btn sm ghost">Desfazer</button></form>{% else %}<a class="btn sm" href="{% url 'contratos:registrar_pagamento' p.pk x.mes %}" hx-get="{% url 'contratos:registrar_pagamento' p.pk x.mes %}" hx-target="#janela-conteudo">✔ Registrar</a>{% endif %}{% endif %}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        <div class="small muted nota-extrato">Cada parcela paga é subtraída do valor devedor. Valores em cinza são a previsão das próximas parcelas.</div>
+        {% endif %}
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="section-h"><h4>📰 Publicações no Diário Oficial ({{ publicacoes|length }})</h4>{% if pode_editar %}<a class="btn sm" href="{% url 'contratos:nova_publicacao' p.pk %}" hx-get="{% url 'contratos:nova_publicacao' p.pk %}" hx-target="#janela-conteudo">📎 Anexar publicação</a>{% endif %}</div>
+      <div class="box">
+        {% for pub in publicacoes %}
+        <div class="lem">
+          <div class="icone-pub" aria-hidden="true">{% if pub.arquivo_tipo == "application/pdf" %}📄{% elif pub.arquivo %}🖼️{% else %}📰{% endif %}</div>
+          <div class="grow">
+            <div class="strong">{{ pub.get_tipo_display }} <span class="muted small normal">· {% if pub.aditivo %}{{ pub.aditivo.identificacao }}{% else %}{{ pub.get_referente_a_display }}{% endif %}</span></div>
+            <div class="small muted">{% if pub.edicao %}{{ pub.edicao }} · {% endif %}publicado em {{ pub.data_publicacao|date:"d/m/Y" }}{% if pub.pagina %} · pág. {{ pub.pagina }}{% endif %}{% if pub.observacao %} · {{ pub.observacao }}{% endif %}</div>
+            <div class="small muted">{% if pub.arquivo %}Arquivo: {{ pub.arquivo_nome_original }} ({{ pub.arquivo_tamanho|filesizeformat }}){% else %}Sem arquivo anexado{% endif %} · anexado por {{ pub.anexado_por_nome|default:"—" }} em {{ pub.anexado_em|date:"d/m/Y" }}</div>
+          </div>
+          {% if pub.arquivo %}<a class="btn sm" href="{% url 'contratos:arquivo_publicacao' pub.pk %}" target="_blank" rel="noopener">Abrir arquivo</a>{% endif %}
+          {% if pub.link %}<a class="btn sm" href="{{ pub.link }}" target="_blank" rel="noopener noreferrer">Abrir link</a>{% endif %}
+          {% if user.e_admin %}<form method="post" action="{% url 'contratos:excluir_publicacao' pub.pk %}" data-confirmar="Excluir a publicação {{ pub.get_tipo_display }}?">{% csrf_token %}<button class="btn sm ghost" aria-label="Excluir publicação" title="Excluir">🗑</button></form>{% endif %}
+        </div>
+        {% empty %}<div class="empty small">Nenhuma publicação anexada. Anexe o PDF do Diário Oficial com o extrato do contrato e dos aditivos.</div>{% endfor %}
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="section-h"><h4>Termos aditivos ({{ aditivos|length }})</h4>{% if pode_editar %}<a class="btn sm" href="{% url 'contratos:novo_aditivo' p.pk %}" hx-get="{% url 'contratos:novo_aditivo' p.pk %}" hx-target="#janela-conteudo">+ Registrar aditivo</a>{% endif %}</div>
+      <div class="box tbl-wrap">
+        {% if aditivos %}
+        <table>
+          <thead><tr><th>Termo</th><th>Tipo</th><th>Assinatura</th><th>Nova vigência</th><th>Valor</th><th>Diário Oficial</th>{% if user.e_admin %}<th><span class="invisivel">Ações</span></th>{% endif %}</tr></thead>
+          <tbody>
+          {% for a in aditivos %}
+          <tr>
+            <td><div class="strong">{{ a.identificacao }}</div>{% if a.descricao %}<div class="small muted">{{ a.descricao }}</div>{% endif %}<div class="small muted">registrado por {{ a.registrado_por_nome|default:"—" }}</div></td>
+            <td>{{ a.get_tipo_display }}</td>
+            <td class="num sem-quebra">{{ a.data_assinatura|date:"d/m/Y" }}</td>
+            <td class="num sem-quebra">{% if a.nova_data_fim %}{{ a.nova_data_fim|date:"d/m/Y" }}{% if a.data_fim_anterior %}<div class="small muted">antes: {{ a.data_fim_anterior|date:"d/m/Y" }}</div>{% endif %}{% else %}—{% endif %}</td>
+            <td class="num sem-quebra">{% if a.tipo != "prazo" %}{{ a.valor_acrescido|brl }}{% else %}—{% endif %}</td>
+            <td>{% if a.publicacao %}<span class="badge b-regular">Publicado</span><div class="small muted">{{ a.publicacao.edicao }} {{ a.publicacao.data_publicacao|date:"d/m/Y" }}</div>{% elif pode_editar %}<a class="btn sm" href="{% url 'contratos:nova_publicacao' p.pk %}?ref=a{{ a.pk }}" hx-get="{% url 'contratos:nova_publicacao' p.pk %}?ref=a{{ a.pk }}" hx-target="#janela-conteudo">📎 Anexar</a>{% else %}<span class="small muted">Não anexada</span>{% endif %}</td>
+            {% if user.e_admin %}<td><form method="post" action="{% url 'contratos:excluir_aditivo' a.pk %}" data-confirmar="Excluir o {{ a.identificacao }}?{% if a.data_fim_anterior %} A vigência voltará para {{ a.data_fim_anterior|date:'d/m/Y' }}.{% endif %}">{% csrf_token %}<button class="btn sm ghost" aria-label="Excluir {{ a.identificacao }}" title="Excluir aditivo">🗑</button></form></td>{% endif %}
+          </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+        {% else %}<div class="empty small">Nenhum termo aditivo registrado.</div>{% endif %}
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="section-h"><h4>Lembretes deste processo ({{ lembretes_pendentes }} pendente(s))</h4>
+        {% if pode_editar %}<div class="acoes">
+          <form method="post" action="{% url 'contratos:recriar_automaticos' p.pk %}" data-confirmar="Recriar os lembretes automáticos com base no vencimento atual? Os automáticos pendentes serão substituídos.">{% csrf_token %}<button class="btn sm" title="Recriar lembretes automáticos com base no vencimento atual">↺ Automáticos</button></form>
+          <a class="btn sm" href="{% url 'contratos:novo_lembrete_processo' p.pk %}" hx-get="{% url 'contratos:novo_lembrete_processo' p.pk %}" hx-target="#janela-conteudo">+ Novo lembrete</a>
+        </div>{% endif %}
+      </div>
+      <div class="box">
+        {% for item in lembretes %}
+        <div class="lem {% if item.lembrete.concluido %}done{% endif %}">
+          {% include "contratos/_marcar_lembrete.html" %}
+          <div class="grow"><div class="t strong">{{ item.lembrete.titulo }}</div><div class="small muted">{{ item.lembrete.data|date:"d/m/Y" }}{% if item.lembrete.automatico %} · automático{% endif %}{% if item.lembrete.detalhes %} · {{ item.lembrete.detalhes }}{% endif %}</div></div>
+          {% if item.lembrete.concluido %}<span class="badge b-encerrado">Concluído</span>{% elif item.classe == "late" %}<span class="badge b-vencido">{{ item.quando|capfirst }}</span>{% elif item.classe == "today" %}<span class="badge b-alerta">Hoje</span>{% else %}<span class="badge b-lem">{{ item.quando }}</span>{% endif %}
+          {% if pode_editar %}
+          <a class="btn sm ghost" href="{% url 'contratos:editar_lembrete' item.lembrete.pk %}" hx-get="{% url 'contratos:editar_lembrete' item.lembrete.pk %}" hx-target="#janela-conteudo" aria-label="Editar lembrete" title="Editar">✎</a>
+          <form method="post" action="{% url 'contratos:excluir_lembrete' item.lembrete.pk %}" data-confirmar="Excluir este lembrete?">{% csrf_token %}<button class="btn sm ghost" aria-label="Excluir lembrete" title="Excluir">🗑</button></form>
+          {% endif %}
+        </div>
+        {% empty %}<div class="empty small">Nenhum lembrete.</div>{% endfor %}
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="section-h"><h4>🔑 Quem pode editar</h4>{% if pode_gerenciar %}<a class="btn sm" href="{% url 'contratos:editores' p.pk %}" hx-get="{% url 'contratos:editores' p.pk %}" hx-target="#janela-conteudo">Gerenciar</a>{% endif %}</div>
+      <div class="box card-b small">
+        <div><b>Gestor:</b> {% if p.gestor_usuario %}{{ p.gestor_usuario.nome }}{% else %}sem conta vinculada{% endif %} · <b>Cadastrado por:</b> {{ p.cadastrado_por_nome|default:"—" }} · <b>Administradores</b></div>
+        <div class="mt-6"><b>Autorizados:</b> {% for e in p.editores.all %}{{ e.nome }}{% if not forloop.last %}, {% endif %}{% empty %}nenhum{% endfor %}</div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="section-h"><h4>🕘 Histórico</h4></div>
+      <div class="box">
+        {% for h in historico %}
+        <div class="lem">
+          <div class="grow">
+            <div class="strong small">{{ h.descricao }}</div>
+            <div class="small muted">{{ h.quando|date:"d/m/Y H:i" }}{% if h.quem %} · {{ h.quem }}{% endif %}</div>
+            {% for a in h.alteracoes %}<div class="small">{{ a.campo }}: {% if a.antes != "—" %}{{ a.antes }} → {% endif %}<b>{{ a.depois }}</b></div>{% endfor %}
+          </div>
+        </div>
+        {% empty %}<div class="empty small">Sem registros.</div>{% endfor %}
+      </div>
+    </section>
+
+    <div class="small muted mt-14">Cadastrado por <b>{{ p.cadastrado_por_nome|default:"—" }}</b> em {{ p.cadastrado_em|date:"d/m/Y" }}{% if p.atualizado_por_nome %} · Última atualização por <b>{{ p.atualizado_por_nome }}</b> em {{ p.atualizado_em|date:"d/m/Y" }}{% endif %}</div>
+  </div>
+  <div class="modal-f">
+    <div class="left">
+      {% if user.e_admin %}<form method="post" action="{% url 'contratos:excluir' p.pk %}" data-confirmar="Excluir o processo {{ p.numero_processo }}?">{% csrf_token %}<button class="btn danger">Excluir processo</button></form>{% endif %}
+      {% if pode_editar %}<form method="post" action="{% url 'contratos:encerrar' p.pk %}" data-confirmar="{% if p.situacao == 'encerrado' %}Reativar este contrato?{% else %}Marcar este contrato como encerrado? Ele sai dos alertas.{% endif %}">{% csrf_token %}<button class="btn">{% if p.situacao == "encerrado" %}Reativar contrato{% else %}Marcar como encerrado{% endif %}</button></form>{% endif %}
+    </div>
+    {% if pode_editar %}<a class="btn primary" href="{% url 'contratos:editar' p.pk %}" hx-get="{% url 'contratos:editar' p.pk %}" hx-target="#janela-conteudo">Editar dados</a>{% endif %}
+  </div>
+</article>
+{% endblock %}

@@ -1,0 +1,18 @@
+# Instalação sem Docker. Copie para /etc/systemd/system/contratos.service.
+[Unit]
+Description=Controle de Vencimentos de Contratos
+After=network.target postgresql.service
+Requires=postgresql.service
+
+[Service]
+User=contratos
+Group=contratos
+WorkingDirectory=/opt/contratos
+ExecStart=/opt/contratos/venv/bin/gunicorn config.wsgi:application --bind 127.0.0.1:8000 --workers 3 --timeout 60
+Restart=always
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

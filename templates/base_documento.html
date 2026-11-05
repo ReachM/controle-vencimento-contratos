@@ -1,0 +1,18 @@
+{% load static %}<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="author" content="Moisés de Castro — SEPLAN-TO">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="htmx-config" content='{"includeIndicatorStyles":false,"allowEval":false}'>
+<title>{% block titulo %}Controle de Vencimentos de Contratos{% endblock %}</title>
+<link rel="icon" type="image/svg+xml" href="{% static 'img/favicon.svg' %}">
+<link rel="stylesheet" href="{% static 'css/prototipo.css' %}">
+<link rel="stylesheet" href="{% static 'css/app.css' %}">
+<script src="{% static 'js/vendor/htmx.min.js' %}" defer></script>
+<script src="{% static 'js/app.js' %}" defer></script>
+</head>
+<body>
+{% block corpo %}{% endblock %}
+</body>
+</html>

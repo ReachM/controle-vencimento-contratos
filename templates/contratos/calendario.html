@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block titulo %}Calendário — Controle de Vencimentos de Contratos{% endblock %}
+{% block conteudo %}
+<h2 class="page">Calendário</h2>
+<p class="sub">Vencimentos de contratos, pagamentos e lembretes organizados por dia. Clique em um item para abrir o processo.</p>
+<div class="card card-b">
+  <div class="cal-head">
+    <a class="btn" href="?mes={{ anterior }}" aria-label="Mês anterior">‹</a>
+    <h3>{{ titulo_mes }}</h3>
+    <a class="btn" href="?mes={{ proximo }}" aria-label="Próximo mês">›</a>
+    <a class="btn" href="{% url 'contratos:calendario' %}">Hoje</a>
+  </div>
+  <div class="cal-wrap"><div class="cal">
+    {% for nome in dias_semana %}<div class="dow">{{ nome }}</div>{% endfor %}
+    {% for dia in dias %}
+    <div class="day {% if dia.fora %}out{% endif %} {% if dia.hoje %}today{% endif %}">
+      <div class="dn">{{ dia.numero }}</div>
+      {% for e in dia.eventos %}<a class="ev {{ e.classe }}" href="{% url 'contratos:detalhe' e.processo %}" title="{{ e.titulo }}">{{ e.texto }}</a>{% endfor %}
+      {% if dia.demais %}<details class="mais"><summary>+{{ dia.demais|length }} mais</summary>{% for e in dia.demais %}<a class="ev {{ e.classe }}" href="{% url 'contratos:detalhe' e.processo %}" title="{{ e.titulo }}">{{ e.texto }}</a>{% endfor %}</details>{% endif %}
+    </div>
+    {% endfor %}
+  </div></div>
+  <div class="legend"><span class="l1">Vencimento de contrato</span><span class="l2">Lembrete</span><span class="l3">Pagamento do contrato</span></div>
+</div>
+{% endblock %}

@@ -1,0 +1,9 @@
+<form method="post" action="{% url 'contas:trocar_senha' %}" {% if em_janela %}hx-post="{% url 'contas:trocar_senha' %}" hx-target="#janela-conteudo"{% endif %}>{% csrf_token %}
+  {% include "parciais/janela_cabecalho.html" with titulo="Alterar minha senha" subtitulo=user.nome %}
+  <div class="modal-b form-grid">
+    {% if obrigatoria %}<div class="full auth-err">Sua senha foi definida pelo administrador. Crie uma nova senha para continuar.</div>{% endif %}
+    {% for campo in form %}{% include "parciais/campo.html" %}{% endfor %}
+    <div class="full hint">Mínimo de 8 caracteres.</div>
+  </div>
+  {% include "parciais/janela_rodape.html" with rotulo="Salvar nova senha" sem_cancelar=obrigatoria %}
+</form>

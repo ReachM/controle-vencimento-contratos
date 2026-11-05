@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block titulo %}Processos — Controle de Vencimentos de Contratos{% endblock %}
+{% block conteudo %}
+<h2 class="page">Processos cadastrados</h2>
+<p class="sub">O servidor responsável cadastra manualmente cada processo do SGD uma única vez — o sistema acompanha vencimentos e pagamentos e avisa quando é hora de providenciar o termo aditivo.</p>
+<form class="toolbar" method="get" action="{% url 'contratos:processos' %}" role="search"
+      hx-get="{% url 'contratos:processos' %}" hx-target="#linhas" hx-push-url="true"
+      hx-trigger="input changed delay:300ms from:#q, change from:select, submit">
+  <div class="grow">
+    <label class="invisivel" for="q">Buscar processos</label>
+    <input type="search" id="q" name="q" value="{{ busca }}" placeholder="Buscar por nº do processo, contrato, objeto, contratada, gestor...">
+  </div>
+  <label class="invisivel" for="filtro">Filtrar por situação</label>
+  <select id="filtro" name="situacao" class="auto">
+    {% for valor, rotulo in opcoes_filtro %}<option value="{{ valor }}" {% if valor == filtro %}selected{% endif %}>{{ rotulo }}</option>{% endfor %}
+  </select>
+  <label class="invisivel" for="ordem">Ordenar</label>
+  <select id="ordem" name="ordem" class="auto">
+    {% for valor, rotulo in opcoes_ordem %}<option value="{{ valor }}" {% if valor == ordem %}selected{% endif %}>{{ rotulo }}</option>{% endfor %}
+  </select>
+  <button class="btn sem-js">Filtrar</button>
+  <a class="btn primary" href="{% url 'contratos:novo' %}" hx-get="{% url 'contratos:novo' %}" hx-target="#janela-conteudo" hx-push-url="false">+ Novo processo</a>
+</form>
+<div class="card"><div class="tbl-wrap"><table>
+  <thead><tr><th>Processo / Contrato</th><th>Objeto / Contratada</th><th>Vigência</th><th>Pagamentos</th><th>Situação</th><th><span class="invisivel">Ações</span></th></tr></thead>
+  <tbody id="linhas">{% include "contratos/_linhas_processos.html" %}</tbody>
+</table></div></div>
+{% endblock %}

@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% block titulo %}Configurações — Controle de Vencimentos de Contratos{% endblock %}
+{% block conteudo %}
+<h2 class="page">Configurações</h2>
+<p class="sub">Sua conta, {% if user.e_admin %}solicitações de cadastro, usuários do sistema, {% endif %}prazos de alerta e exportações.</p>
+<div class="settings">
+  <div class="card col-inteira">
+    <div class="card-h"><h3>👤 Minha conta</h3>
+      <a class="btn sm" href="{% url 'contas:trocar_senha' %}" hx-get="{% url 'contas:trocar_senha' %}" hx-target="#janela-conteudo">Alterar minha senha</a>
+    </div>
+    <div class="card-b small">Conectado como <b>{{ user.nome }}</b> · usuário <b>{{ user.login }}</b> · {{ user.get_perfil_display }}</div>
+  </div>
+  {% if user.e_admin %}
+  <div class="card col-inteira {% if pendentes %}destaque{% endif %}" id="solicitacoes">
+    <div class="card-h"><h3>📝 Solicitações de cadastro {% if pendentes %}<span class="pill pill-laranja">{{ pendentes|length }}</span>{% endif %}</h3><span class="small muted">Somente administradores podem autorizar o acesso</span></div>
+    {% for u in pendentes %}
+    <div class="list-item solicitacao">
+      <div class="grow">
+        <div class="strong">{{ u.nome }} <span class="muted small normal">· usuário <b>{{ u.login }}</b></span></div>
+        <div class="small">Matrícula {{ u.matricula|default:"—" }} · {{ u.setor|default:"—" }}{% if u.cargo %} · {{ u.cargo }}{% endif %}{% if u.email %} · {{ u.email }}{% endif %}</div>
+        {% if u.motivo %}<div class="small muted">Motivo: {{ u.motivo }}</div>{% endif %}
+        <div class="small muted">Solicitado em {{ u.criado_em|date:"d/m/Y H:i" }}</div>
+      </div>
+      <form class="acoes" method="post" action="{% url 'contas:autorizar' u.pk %}" data-confirmar="Autorizar o acesso de {{ u.nome }} com o perfil selecionado?">{% csrf_token %}
+        <label class="invisivel" for="perfil-{{ u.pk }}">Perfil de {{ u.nome }}</label>
+        <select id="perfil-{{ u.pk }}" name="perfil" class="auto">{% for valor, rotulo in perfis %}<option value="{{ valor }}">{{ rotulo }}</option>{% endfor %}</select>
+        <button class="btn sm primary">✔ Autorizar</button>
+      </form>
+      <form method="post" action="{% url 'contas:recusar' u.pk %}" data-confirmar="Recusar a solicitação de {{ u.nome }}? A pessoa não conseguirá entrar no sistema.">{% csrf_token %}
+        <button class="btn sm danger">✖ Recusar</button>
+      </form>
+    </div>
+    {% empty %}<div class="empty small">Nenhuma solicitação aguardando autorização.</div>{% endfor %}
+  </div>
+  <div class="card col-inteira">
+    <div class="card-h"><h3>👥 Usuários do sistema ({{ usuarios|length }})</h3>
+      <a class="btn sm" href="{% url 'contas:novo_usuario' %}" hx-get="{% url 'contas:novo_usuario' %}" hx-target="#janela-conteudo">+ Cadastrar diretamente</a>
+    </div>
+    <div class="tbl-wrap"><table>
+      <thead><tr><th>Nome</th><th>Usuário</th><th>Perfil</th><th>Situação</th><th>Autorizado por</th><th>Último acesso</th><th><span class="invisivel">Ações</span></th></tr></thead>
+      <tbody>
+      {% for u in usuarios %}
+      <tr>
+        <td>{{ u.nome }}{% if u.pk == user.pk %} <span class="small muted">(você)</span>{% endif %}{% if u.setor %}<div class="small muted">{{ u.setor }}</div>{% endif %}</td>
+        <td>{{ u.login }}</td>
+        <td>{{ u.get_perfil_display }}</td>
+        <td>{% if u.situacao == "ativo" %}<span class="badge b-regular">Ativo</span>{% elif u.situacao == "inativo" %}<span class="badge b-encerrado">Desativado</span>{% else %}<span class="badge b-vencido">Recusado</span>{% endif %}</td>
+        <td class="small">{% if u.situacao == "recusado" %}recusado por {{ u.recusado_por.nome|default:"—" }}<br>{{ u.recusado_em|date:"d/m/Y H:i" }}{% elif u.autorizado_em %}{{ u.autorizado_por.nome|default:"Instalação" }}<br>{{ u.autorizado_em|date:"d/m/Y H:i" }}{% else %}—{% endif %}</td>
+        <td class="small">{{ u.last_login|date:"d/m/Y H:i"|default:"—" }}</td>
+        <td><div class="acoes fim">
+          {% if u.pk == user.pk %}
+          {% elif u.situacao == "recusado" %}
+            <form class="acoes" method="post" action="{% url 'contas:autorizar' u.pk %}" data-confirmar="Autorizar o acesso de {{ u.nome }} com o perfil selecionado?">{% csrf_token %}
+              <label class="invisivel" for="perfil-{{ u.pk }}">Perfil de {{ u.nome }}</label>
+              <select id="perfil-{{ u.pk }}" name="perfil" class="auto">{% for valor, rotulo in perfis %}<option value="{{ valor }}">{{ rotulo }}</option>{% endfor %}</select>
+              <button class="btn sm">Autorizar</button>
+            </form>
+            <form method="post" action="{% url 'contas:excluir' u.pk %}" data-confirmar="Excluir definitivamente o registro de {{ u.nome }}?">{% csrf_token %}<button class="btn sm ghost" aria-label="Excluir {{ u.nome }}" title="Excluir">🗑</button></form>
+          {% else %}
+            <a class="btn sm" href="{% url 'contas:redefinir_senha' u.pk %}" hx-get="{% url 'contas:redefinir_senha' u.pk %}" hx-target="#janela-conteudo">Redefinir senha</a>
+            <form method="post" action="{% url 'contas:perfil' u.pk %}" data-confirmar="Alterar o perfil de {{ u.nome }}?">{% csrf_token %}<button class="btn sm">{% if u.perfil == "admin" %}Tornar servidor{% else %}Tornar admin{% endif %}</button></form>
+            <form method="post" action="{% url 'contas:situacao' u.pk %}" {% if u.situacao == "ativo" %}data-confirmar="Desativar o acesso de {{ u.nome }}?"{% endif %}>{% csrf_token %}<button class="btn sm {% if u.situacao == 'ativo' %}danger{% endif %}">{% if u.situacao == "ativo" %}Desativar{% else %}Ativar{% endif %}</button></form>
+          {% endif %}
+        </div></td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table></div>
+    <div class="card-b small muted">Administradores autorizam solicitações, redefinem senhas e gerenciam usuários. Servidores cadastram e acompanham os processos.</div>
+  </div>
+  {% endif %}
+  <div class="card">
+    <div class="card-h"><h3>⏰ Prazos de alerta</h3>{% if user.e_admin %}<a class="btn sm" href="{% url 'contratos:editar_configuracao' %}" hx-get="{% url 'contratos:editar_configuracao' %}" hx-target="#janela-conteudo">Alterar</a>{% endif %}</div>
+    <div class="card-b small lista-config">
+      <div>Crítico: <b>até {{ config.dias_critico }} dias</b></div>
+      <div>Alerta: <b>até {{ config.dias_alerta }} dias</b></div>
+      <div>Atenção: <b>até {{ config.dias_atencao }} dias</b></div>
+      <div>Saldo baixo: <b>a partir de {{ config.perc_saldo_baixo }}% pago</b></div>
+      <div>Limite de acréscimo: <b>{{ config.limite_acrescimo }}% do valor inicial</b></div>
+      <div>Lembretes automáticos: <b>{{ config.dias_lembretes_auto }} dias antes</b></div>
+      <div>Aviso de pagamento: <b>{{ config.antecedencia_pagamento }} dias antes</b></div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-h"><h3>📊 Dados</h3></div>
+    <div class="card-b">
+      <div class="acoes">
+        <a class="btn" href="{% url 'contratos:exportar' 'xlsx' %}">⬇ Exportar Excel</a>
+        <a class="btn" href="{% url 'contratos:exportar' 'csv' %}">⬇ Exportar CSV</a>
+        {% if user.e_admin %}
+        <a class="btn" href="{% url 'contratos:importar' %}" hx-get="{% url 'contratos:importar' %}" hx-target="#janela-conteudo">⬆ Importar planilha</a>
+        <a class="btn" href="{% url 'auditoria:consultar' %}">🔎 Auditoria</a>
+        {% endif %}
+      </div>
+      <p class="small muted mb-0">A exportação traz os valores em R$ e fica registrada na auditoria.{% if not user.e_admin %} Importar planilha e consultar a auditoria: somente administrador.{% endif %}</p>
+    </div>
+  </div>
+</div>
+{% endblock %}

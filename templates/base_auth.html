@@ -1,0 +1,21 @@
+{% extends "base_documento.html" %}
+{% block corpo %}
+<div class="auth-wrap">
+  <div class="auth-side">
+    <div class="auth-brand"><div class="logo lg">{% include "parciais/logo.html" %}</div><div><div class="t">Controle de Vencimentos de Contratos</div><div class="s">Secretaria do Planejamento e Orçamento — Tocantins</div></div></div>
+    <ul class="auth-feats">
+      <li>⏰ Alertas de vencimento e de termos aditivos</li>
+      <li>💰 Controle das parcelas e do valor devedor</li>
+      <li>📰 Publicações do Diário Oficial anexadas ao processo</li>
+      <li>🔔 Lembretes por processo</li>
+      <li>🔐 Acesso somente com autorização do administrador</li>
+    </ul>
+    <div class="auth-demo"><span class="auth-cred">Desenvolvido por <b>Moisés de Castro</b> — SEPLAN-TO</span></div>
+  </div>
+  <main class="auth-main">
+    <div class="auth-mobile-brand"><div class="logo">{% include "parciais/logo.html" %}</div><b>Controle de Vencimentos de Contratos</b></div>
+    {% block formulario %}{% endblock %}
+    <p class="small muted auth-note">Desenvolvido por <b>Moisés de Castro</b> — SEPLAN-TO</p>
+  </main>
+</div>
+{% endblock %}

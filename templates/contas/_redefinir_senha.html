@@ -1,0 +1,8 @@
+<form method="post" action="{% url 'contas:redefinir_senha' alvo.pk %}" autocomplete="off" {% if em_janela %}hx-post="{% url 'contas:redefinir_senha' alvo.pk %}" hx-target="#janela-conteudo"{% endif %}>{% csrf_token %}
+  {% include "parciais/janela_cabecalho.html" with titulo="Redefinir senha" subtitulo=alvo.nome %}
+  <div class="modal-b form-grid">
+    {% for campo in form %}{% include "parciais/campo.html" %}{% endfor %}
+    <div class="full hint">A pessoa precisará trocar esta senha no próximo acesso.</div>
+  </div>
+  {% include "parciais/janela_rodape.html" with rotulo="Redefinir" %}
+</form>

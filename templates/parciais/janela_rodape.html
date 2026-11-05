@@ -1,0 +1,5 @@
+{% url 'contas:configuracoes' as padrao_cancelar %}<div class="modal-f">
+  {% if em_janela %}<button class="btn" type="button" data-fechar-janela>Cancelar</button>
+  {% elif not sem_cancelar %}<a class="btn" href="{{ url_cancelar|default:padrao_cancelar }}">Cancelar</a>{% endif %}
+  <button class="btn primary">{{ rotulo }}</button>
+</div>

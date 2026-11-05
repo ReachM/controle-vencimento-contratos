@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block titulo %}Painel — Controle de Vencimentos de Contratos{% endblock %}
+{% block conteudo %}
+<h2 class="page">Painel de vencimentos</h2>
+<p class="sub">Hoje é {{ hoje|date:"l, d \d\e F \d\e Y"|lower }}. Visão geral {% if total_ativos == 1 %}do 1 contrato ativo cadastrado{% else %}dos {{ total_ativos }} contratos ativos cadastrados{% endif %}.</p>
+{% if solicitacoes_pendentes %}
+<div class="banner banner-azul">📝 <div><b>{{ solicitacoes_pendentes }} solicitação(ões) de cadastro</b> aguardando a sua autorização.</div><a class="btn sm primary" href="{% url 'contas:configuracoes' %}#solicitacoes">Analisar</a></div>
+{% endif %}
+{% if sem_gestor %}
+<div class="banner banner-azul">👤 <div><b>{{ sem_gestor }} processo(s) com gestor sem conta vinculada</b>. Os avisos por e-mail desses contratos vão para quem os cadastrou.</div><a class="btn sm" href="{% url 'contratos:processos' %}?situacao=sem_gestor">Ver processos</a></div>
+{% endif %}
+{% if lembretes_kpi %}
+<div class="banner">🔔 <div>Há <b>{{ lembretes_hoje }} lembrete(s) para hoje</b>{% if lembretes_atrasados %} e <b>{{ lembretes_atrasados }} atrasado(s)</b>{% endif %}.</div><a class="btn sm" href="{% url 'contratos:lembretes' %}">Ver lembretes</a></div>
+{% endif %}
+{% if pagamentos_hoje or pagamentos_atrasados %}
+<div class="banner">💰 <div>{% if pagamentos_hoje %}<b>{{ pagamentos_hoje }} pagamento(s) de contrato vencem hoje</b>{% endif %}{% if pagamentos_hoje and pagamentos_atrasados %} e {% endif %}{% if pagamentos_atrasados %}<b>{{ pagamentos_atrasados }} pagamento(s) em atraso</b> aguardando confirmação{% endif %}.</div><a class="btn sm" href="#pagamentos">Ver pagamentos</a></div>
+{% endif %}
+<div class="kpis">
+  <a class="card kpi red" href="{% url 'contratos:processos' %}?situacao=vencido"><div class="n">{{ vencidos }}</div><div class="l">Contratos vencidos</div></a>
+  <a class="card kpi orange" href="{% url 'contratos:processos' %}?situacao=critico"><div class="n">{{ criticos }}</div><div class="l">Vencem em até {{ config.dias_critico }} dias</div></a>
+  <a class="card kpi yellow" href="{% url 'contratos:processos' %}?situacao=alerta_atencao"><div class="n">{{ intermediarios }}</div><div class="l">Vencem entre {{ proximo_faixa }} e {{ config.dias_atencao }} dias</div></a>
+  <a class="card kpi green" href="{% url 'contratos:processos' %}?situacao=regular"><div class="n">{{ regulares }}</div><div class="l">Regulares (+{{ config.dias_atencao }} dias)</div></a>
+  <a class="card kpi purple" href="{% url 'contratos:processos' %}?situacao=saldo"><div class="n">{{ saldo_baixo }}</div><div class="l">Saldo baixo (≥ {{ config.perc_saldo_baixo }}% pago)</div></a>
+  <a class="card kpi blue" href="{% url 'contratos:lembretes' %}"><div class="n">{{ lembretes_kpi }}</div><div class="l">Lembretes para hoje / atrasados</div></a>
+  <a class="card kpi teal" href="#pagamentos"><div class="n">{{ pagamentos|length }}</div><div class="l">Pagamentos a confirmar (atrasados + próx. {{ config.antecedencia_pagamento }} dias)</div></a>
+  <a class="card kpi red" href="#pagamentos"><div class="n">{{ pagamentos_atrasados }}</div><div class="l">Parcelas em atraso (vencidas e não pagas)</div></a>
+</div>
+<div class="cols">
+  <div class="card">
+    <div class="card-h"><h3>⚠️ Processos que precisam de atenção ({{ atencao|length }})</h3><a class="btn sm" href="{% url 'contratos:processos' %}">Ver todos</a></div>
+    {% for item in atencao %}
+    <a class="list-item click link-bloco" href="{% url 'contratos:detalhe' item.resumo.processo.pk %}">
+      <div class="grow">
+        <div class="linha-titulo"><span class="strong">{{ item.resumo.processo.numero_processo }}</span><span class="muted small">Contrato {{ item.resumo.processo.numero_contrato }}</span>{% include "parciais/badge.html" with resumo=item.resumo %}</div>
+        <div class="small objeto-resumo">{{ item.resumo.processo.objeto }}</div>
+        <ul class="recs">{% for r in item.recomendacoes %}<li class="{{ r.classe }}">{{ r.texto }}</li>{% endfor %}</ul>
+      </div>
+    </a>
+    {% empty %}<div class="empty">Nenhum processo exige atenção no momento. 🎉</div>{% endfor %}
+  </div>
+  <div class="coluna-lateral">
+    <div class="card" id="pagamentos">
+      <div class="card-h"><h3>💰 Pagamentos de contratos</h3><span class="small muted">atrasados e próximos {{ config.antecedencia_pagamento }} dias</span></div>
+      {% for x in pagamentos %}
+      <div class="list-item click" data-href="{% url 'contratos:detalhe' x.processo.pk %}">
+        <div class="date-box {{ x.classe }}"><div class="d">{{ x.dia }}</div><div class="m">{{ x.nome_mes }}</div></div>
+        <div class="grow"><div class="strong"><a class="link-herda" href="{% url 'contratos:detalhe' x.processo.pk %}">Contrato {{ x.processo.numero_contrato }} · {{ x.processo.contratada }}</a></div>
+          <div class="small muted">{{ x.processo.numero_processo }} · parcela ref. {{ x.rotulo_mes }} · <span class="{% if x.classe == 'late' %}texto-vermelho{% endif %}">{{ x.quando }}</span></div></div>
+        {% if x.pode_editar %}<a class="btn sm" href="{% url 'contratos:registrar_pagamento' x.processo.pk x.mes %}" hx-get="{% url 'contratos:registrar_pagamento' x.processo.pk x.mes %}" hx-target="#janela-conteudo">✔ Pago</a>{% endif %}
+      </div>
+      {% empty %}<div class="empty">Nenhum pagamento pendente no período.</div>{% endfor %}
+    </div>
+    <div class="card">
+      <div class="card-h"><h3>🔔 Próximos lembretes</h3><a class="btn sm" href="{% url 'contratos:novo_lembrete' %}?next={{ request.path }}" hx-get="{% url 'contratos:novo_lembrete' %}?next={{ request.path }}" hx-target="#janela-conteudo">+ Lembrete</a></div>
+      {% for item in proximos_lembretes %}{% include "contratos/_item_lembrete.html" %}{% empty %}<div class="empty">Nenhum lembrete pendente.</div>{% endfor %}
+    </div>
+    <div class="card">
+      <div class="card-h"><h3>📅 Vencimentos nos próximos 12 meses</h3></div>
+      <div class="card-b">
+        <div class="chart" aria-hidden="true">
+          {% for c in grafico %}<div class="col {{ c.classe }}" title="{{ c.rotulo }}: {{ c.quantidade }} contrato(s){% if c.contratos %} — {{ c.contratos }}{% endif %}"><b>{% if c.quantidade %}{{ c.quantidade }}{% endif %}</b><i style="height:{{ c.altura }}%"></i><span>{{ c.mes }}<em>/{{ c.ano }}</em></span></div>{% endfor %}
+        </div>
+        <div class="invisivel"><table><caption>Quantidade de contratos que vencem por mês</caption><thead><tr><th>Mês</th><th>Contratos</th></tr></thead><tbody>{% for c in grafico %}<tr><td>{{ c.rotulo }}</td><td>{{ c.quantidade }}</td></tr>{% endfor %}</tbody></table></div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

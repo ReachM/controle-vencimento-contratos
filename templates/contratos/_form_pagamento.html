@@ -1,0 +1,20 @@
+{% load formatos %}<form method="post" action="{{ url_form }}" {% if em_janela %}hx-post="{{ url_form }}" hx-target="#janela-conteudo"{% endif %}>{% csrf_token %}
+  {% include "parciais/janela_cabecalho.html" with titulo=titulo_janela subtitulo=subtitulo_janela %}
+  <div class="modal-b form-grid">
+    {% for campo in form %}
+      {% if campo.name != "confirmar_excesso" %}{% include "parciais/campo.html" %}{% endif %}
+    {% endfor %}
+    <div class="full box card-b">
+      <div class="small">Vencimento da parcela: <b>{{ vencimento|date:"d/m/Y" }}</b></div>
+      <div class="small">Valor devedor atual: <b>{{ devedor|brl }}</b></div>
+      <div class="small">Valor devedor após este pagamento: <b id="devedor-apos" data-devedor="{{ devedor_js }}">{{ devedor_apos|brl }}</b></div>
+    </div>
+    {% if form.tem_aviso_excesso %}
+    <div class="full auth-err" role="alert">
+      <div>{{ form.confirmar_excesso.errors.0 }}</div>
+      <label class="check mt-6">{{ form.confirmar_excesso }} {{ form.confirmar_excesso.label }}</label>
+    </div>
+    {% endif %}
+  </div>
+  {% include "parciais/janela_rodape.html" with rotulo="✔ Confirmar pagamento" %}
+</form>

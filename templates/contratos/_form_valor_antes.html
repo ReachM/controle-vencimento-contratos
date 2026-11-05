@@ -1,0 +1,8 @@
+{% load formatos %}{% url 'contratos:valor_antes' p.pk as url_form %}<form method="post" action="{{ url_form }}" {% if em_janela %}hx-post="{{ url_form }}" hx-target="#janela-conteudo"{% endif %}>{% csrf_token %}
+  {% include "parciais/janela_cabecalho.html" with titulo="Valor pago fora do sistema" subtitulo=p.numero_processo %}
+  <div class="modal-b form-grid">
+    {% for campo in form %}{% include "parciais/campo.html" %}{% endfor %}
+    <div class="full hint">Valor total do contrato: {{ valor_total|brl }}. Os pagamentos registrados mês a mês ({{ pagos_no_sistema|brl }}) são somados automaticamente a este valor.</div>
+  </div>
+  {% include "parciais/janela_rodape.html" with rotulo="Salvar" %}
+</form>

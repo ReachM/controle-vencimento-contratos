@@ -1,0 +1,9 @@
+{% url 'contratos:nova_publicacao' p.pk as url_form %}<form method="post" action="{{ url_form }}" enctype="multipart/form-data" {% if em_janela %}hx-post="{{ url_form }}" hx-target="#janela-conteudo" hx-encoding="multipart/form-data"{% endif %}>{% csrf_token %}
+  {% include "parciais/janela_cabecalho.html" with titulo="Anexar publicação do Diário Oficial" subtitulo=p.numero_processo %}
+  <div class="modal-b form-grid">
+    {% for campo in form %}{% include "parciais/campo.html" %}{% endfor %}
+    {% if form.non_field_errors %}<div class="full">{% include "parciais/erros_gerais.html" %}</div>{% endif %}
+    {% if form.is_bound and form.errors %}<div class="full hint">Se você já tinha escolhido um arquivo, selecione-o novamente.</div>{% endif %}
+  </div>
+  {% include "parciais/janela_rodape.html" with rotulo="📎 Anexar" %}
+</form>

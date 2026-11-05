@@ -1,0 +1,34 @@
+{% extends "base_documento.html" %}
+{% block corpo %}
+<a class="pular" href="#conteudo">Pular para o conteúdo</a>
+<header>
+  <div class="top">
+    <div class="logo">{% include "parciais/logo.html" %}</div>
+    <div>
+      <h1>Controle de Vencimentos de Contratos</h1>
+      <small>Secretaria do Planejamento e Orçamento — Tocantins</small>
+    </div>
+    <div class="top-acoes">
+      <a class="user-btn" href="{% url 'contas:configuracoes' %}" title="Minha conta">👤 {{ user.nome }}</a>
+      <form method="post" action="{% url 'contas:sair' %}" data-confirmar="Sair do sistema?">{% csrf_token %}
+        <button class="user-btn out" title="Sair do sistema">Sair</button>
+      </form>
+    </div>
+  </div>
+  {% with url=request.resolver_match.view_name %}
+  <nav aria-label="Principal">
+    <a href="{% url 'contratos:painel' %}" {% if url == "contratos:painel" %}class="active" aria-current="page"{% endif %}>Painel</a>
+    <a href="{% url 'contratos:processos' %}" {% if url == "contratos:processos" %}class="active" aria-current="page"{% endif %}>Processos</a>
+    <a href="{% url 'contratos:lembretes' %}" {% if url == "contratos:lembretes" %}class="active" aria-current="page"{% endif %}>Lembretes{% if lembretes_do_dia %} <span class="pill" title="Para hoje ou atrasados">{{ lembretes_do_dia }}</span>{% endif %}</a>
+    <a href="{% url 'contratos:calendario' %}" {% if url == "contratos:calendario" %}class="active" aria-current="page"{% endif %}>Calendário</a>
+    <a href="{% url 'contas:configuracoes' %}" {% if url == "contas:configuracoes" %}class="active" aria-current="page"{% endif %}>Configurações{% if solicitacoes_pendentes %} <span class="pill pill-laranja" title="Solicitações de cadastro">{{ solicitacoes_pendentes }}</span>{% endif %}</a>
+  </nav>
+  {% endwith %}
+</header>
+<main id="conteudo">
+  {% include "parciais/mensagens.html" %}
+  {% block conteudo %}{% endblock %}
+</main>
+<footer class="foot"><div class="credito">Desenvolvido por <b>Moisés de Castro</b> — SEPLAN-TO</div></footer>
+<dialog id="janela" class="modal" aria-label="Formulário"><div id="janela-conteudo"></div></dialog>
+{% endblock %}

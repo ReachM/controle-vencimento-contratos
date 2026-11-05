@@ -1,0 +1,17 @@
+<form method="post" action="{{ url_form }}" {% if em_janela %}hx-post="{{ url_form }}" hx-target="#janela-conteudo"{% endif %}>{% csrf_token %}
+  {% include "parciais/janela_cabecalho.html" with titulo=titulo_janela subtitulo="Dados que hoje você consulta manualmente no SGD" %}
+  <div class="modal-b form-grid">
+    {% for campo in form %}
+      {% if campo.name != "confirmar_duplicado" %}{% include "parciais/campo.html" %}{% endif %}
+    {% endfor %}
+    <div class="full hint">Fica registrado automaticamente em nome de <b>{{ user.nome }}</b>.</div>
+    {% include "parciais/erros_gerais.html" %}
+    {% if form.tem_aviso_duplicado %}
+    <div class="full auth-err" role="alert">
+      <div>{{ form.confirmar_duplicado.errors.0 }}</div>
+      <label class="check mt-6">{{ form.confirmar_duplicado }} {{ form.confirmar_duplicado.label }}</label>
+    </div>
+    {% endif %}
+  </div>
+  {% include "parciais/janela_rodape.html" with rotulo="Salvar processo" %}
+</form>

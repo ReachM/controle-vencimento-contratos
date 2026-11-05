@@ -1,0 +1,8 @@
+<div class="list-item click lem {% if item.lembrete.concluido %}done{% endif %}" data-href="{% url 'contratos:detalhe' item.processo.pk %}">
+  {% include "contratos/_marcar_lembrete.html" %}
+  <div class="date-box {{ item.classe }}"><div class="d">{{ item.dia }}</div><div class="m">{{ item.mes }}</div></div>
+  <div class="grow">
+    <div class="t strong"><a href="{% url 'contratos:detalhe' item.processo.pk %}">{{ item.lembrete.titulo }}</a></div>
+    <div class="small muted">{{ item.processo.numero_processo }} · {{ item.processo.contratada }} · <span class="{% if item.classe == 'late' %}texto-vermelho{% endif %}">{{ item.quando }}</span>{% if item.lembrete.automatico %} · automático{% endif %}</div>
+  </div>
+</div>

@@ -1,0 +1,8 @@
+{% url 'contratos:editar_configuracao' as url_form %}<form method="post" action="{{ url_form }}" {% if em_janela %}hx-post="{{ url_form }}" hx-target="#janela-conteudo"{% endif %}>{% csrf_token %}
+  {% include "parciais/janela_cabecalho.html" with titulo="Prazos de alerta" subtitulo="Valem para todos os usuários" %}
+  <div class="modal-b form-grid">
+    {% for campo in form %}{% include "parciais/campo.html" %}{% endfor %}
+    {% if form.non_field_errors %}<div class="full">{% include "parciais/erros_gerais.html" %}</div>{% endif %}
+  </div>
+  {% include "parciais/janela_rodape.html" with rotulo="Salvar configurações" %}
+</form>

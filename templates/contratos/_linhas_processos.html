@@ -1,0 +1,21 @@
+{% for r in linhas %}
+<tr class="click" data-href="{% url 'contratos:detalhe' r.processo.pk %}">
+  <td><a class="strong link-discreto" href="{% url 'contratos:detalhe' r.processo.pk %}">{{ r.processo.numero_processo }}</a><div class="small muted">Contrato {{ r.processo.numero_contrato }}</div></td>
+  <td class="col-objeto"><div>{{ r.processo.objeto }}</div><div class="small muted">{{ r.processo.contratada }}</div></td>
+  <td class="num sem-quebra">
+    <div>até <b>{{ r.processo.data_fim|date:"d/m/Y" }}</b></div>
+    <div class="small {% if r.situacao == 'vencido' %}texto-vermelho{% else %}muted{% endif %}">{% if r.situacao == "encerrado" %}encerrado{% else %}{{ r.texto_dias }}{% endif %}</div>
+    {% if r.processo.dia_pagamento %}<div class="small mt-4 {% if r.proximo_atrasado %}texto-vermelho{% else %}texto-verde{% endif %}">💰 pgto. dia {{ r.processo.dia_pagamento }}{% if r.proximo_atrasado %} · atrasado{% elif r.proximo %} · próx. {{ r.proximo|date:"d/m" }}{% endif %}</div>{% endif %}
+  </td>
+  <td class="num col-pagamentos">
+    <div class="small">{% if r.processo.dia_pagamento %}{{ r.pagas }} de {{ r.parcelas }} parcelas pagas{% else %}parcelas não informadas{% endif %}</div>
+    <div class="bar {{ r.classe_barra }}"><i style="width:{{ r.largura }}%"></i></div>
+    <div class="small muted">{{ r.perc_texto }} pago</div>
+    {% if r.atrasadas %}<div class="small texto-vermelho">{{ r.atrasadas }} parcela(s) em atraso</div>{% endif %}
+  </td>
+  <td>{% include "parciais/badge.html" with resumo=r %}{% with n=r.processo.aditivos.all|length %}{% if n %}<div class="small muted mt-4">{{ n }} aditivo(s)</div>{% endif %}{% endwith %}</td>
+  <td class="sem-quebra">{% if r.pode_editar %}<a class="btn sm" href="{% url 'contratos:editar' r.processo.pk %}" hx-get="{% url 'contratos:editar' r.processo.pk %}" hx-target="#janela-conteudo" hx-push-url="false">Editar</a>{% endif %}</td>
+</tr>
+{% empty %}
+<tr><td colspan="6"><div class="empty">Nenhum processo encontrado com esses filtros.</div></td></tr>
+{% endfor %}

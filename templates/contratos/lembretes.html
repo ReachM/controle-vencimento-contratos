@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block titulo %}Lembretes — Controle de Vencimentos de Contratos{% endblock %}
+{% block conteudo %}
+<h2 class="page">Lembretes</h2>
+<p class="sub">Lembretes automáticos (gerados a partir do vencimento) e lembretes personalizados para processos específicos.</p>
+<div class="toolbar">
+  <div class="tabs" role="navigation" aria-label="Filtrar lembretes">
+    {% for aba in abas %}<a href="?filtro={{ aba.valor }}" {% if aba.valor == filtro %}class="active" aria-current="true"{% endif %}>{{ aba.rotulo }} ({{ aba.quantidade }})</a>{% endfor %}
+  </div>
+  <div class="ml-auto"><a class="btn primary" href="{% url 'contratos:novo_lembrete' %}?next={{ request.get_full_path|urlencode }}" hx-get="{% url 'contratos:novo_lembrete' %}?next={{ request.get_full_path|urlencode }}" hx-target="#janela-conteudo">+ Novo lembrete</a></div>
+</div>
+<div class="card">
+  {% for item in itens %}{% include "contratos/_item_lembrete.html" %}{% empty %}<div class="empty">Nenhum lembrete nesta lista.</div>{% endfor %}
+</div>
+{% endblock %}

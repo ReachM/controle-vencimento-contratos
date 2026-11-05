@@ -1,0 +1,12 @@
+.env
+.git
+.gitignore
+__pycache__
+*.pyc
+staticfiles
+dados_privados
+deploy/certs
+backups
+prototipo
+docs
+*.md

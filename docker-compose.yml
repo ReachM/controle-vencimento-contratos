@@ -1,0 +1,66 @@
+# Sistema completo: banco, aplicação, tarefas diárias e Nginx com HTTPS.
+# Antes de subir: copie .env.example para .env, preencha e gere o certificado (veja o README).
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      TZ: America/Araguaina
+    volumes:
+      - banco:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  app:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    environment: &ambiente-app
+      DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+      ARQUIVOS_ROOT: /dados/arquivos
+      DEBUG: "False"
+      USAR_HTTPS: "True"
+      CONFIAR_PROXY: "True"
+      TZ: America/Araguaina
+    volumes:
+      - arquivos:/dados/arquivos
+      - estaticos:/app/staticfiles
+    depends_on:
+      db:
+        condition: service_healthy
+
+  agendador:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    environment: *ambiente-app
+    command: ["/app/deploy/agendador.sh"]
+    depends_on:
+      db:
+        condition: service_healthy
+
+  nginx:
+    image: nginx:stable-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      TZ: America/Araguaina
+    volumes:
+      - ./deploy/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./deploy/certs:/etc/nginx/certs:ro
+      - estaticos:/app/staticfiles:ro
+    depends_on:
+      - app
+
+volumes:
+  banco:
+  arquivos:
+  estaticos:

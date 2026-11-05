@@ -1,0 +1,14 @@
+{% url 'contratos:importar' as url_form %}<form method="post" action="{{ url_form }}" enctype="multipart/form-data" {% if em_janela %}hx-post="{{ url_form }}" hx-target="#janela-conteudo" hx-encoding="multipart/form-data"{% endif %}>{% csrf_token %}
+  {% include "parciais/janela_cabecalho.html" with titulo="Importar planilha de processos" subtitulo="Para a carga inicial" %}
+  <div class="modal-b">
+    <p class="small mt-0">Baixe o <a class="link-discreto" href="{% url 'contratos:modelo_planilha' %}"><b>modelo de planilha</b></a>, preencha uma linha por processo e envie aqui. Se alguma linha tiver erro, nada é importado e o sistema lista o que corrigir.</p>
+    {% for campo in form %}{% include "parciais/campo.html" %}{% endfor %}
+    {% if erros %}
+    <div class="auth-err lista-erros" role="alert">
+      <b>Nada foi importado. Corrija e envie de novo:</b>
+      <ul>{% for erro in erros %}<li>{{ erro }}</li>{% endfor %}</ul>
+    </div>
+    {% endif %}
+  </div>
+  {% include "parciais/janela_rodape.html" with rotulo="Importar" %}
+</form>

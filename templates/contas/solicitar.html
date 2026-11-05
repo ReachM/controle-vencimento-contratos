@@ -1,0 +1,12 @@
+{% extends "base_auth.html" %}
+{% block titulo %}Solicitar cadastro — Controle de Vencimentos de Contratos{% endblock %}
+{% block formulario %}
+<form class="auth-card wide" method="post" autocomplete="off">{% csrf_token %}
+  <h2>Solicitar cadastro</h2>
+  <p class="muted">Preencha seus dados. O <b>administrador</b> vai analisar e autorizar seu acesso.</p>
+  <div class="form-grid">{% for campo in form %}{% include "parciais/campo.html" %}{% endfor %}</div>
+  {% include "parciais/erros_gerais.html" %}
+  <button class="btn primary block">Enviar solicitação</button>
+  <a class="btn ghost block mt-6" href="{% url 'contas:entrar' %}">← Voltar para o login</a>
+</form>
+{% endblock %}

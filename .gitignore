@@ -1,0 +1,16 @@
+# Segredos e configuração local
+.env
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Arquivos gerados e dados
+staticfiles/
+dados_privados/
+deploy/certs/
+backups/
+*.log
+*.sql.gz

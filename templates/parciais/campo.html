@@ -1,0 +1,7 @@
+<div class="{% if campo.name in form.campos_largos %}full{% endif %}" data-campo="{{ campo.name }}">
+  {% if campo.field.widget.input_type == "checkbox" %}<label class="check">{{ campo }} {{ campo.label }}</label>{% else %}
+  <label class="f" for="{{ campo.id_for_label }}">{{ campo.label }}{% if campo.field.required %} *{% endif %}</label>
+  {% if campo.field.widget.input_type == "password" %}<div class="pw">{{ campo }}<button type="button" class="pw-toggle" data-ver-senha aria-label="Mostrar ou ocultar a senha" title="Mostrar/ocultar senha">👁</button></div>{% else %}{{ campo }}{% endif %}{% endif %}
+  {% if campo.help_text %}<div class="hint" id="{{ campo.auto_id }}_helptext">{{ campo.help_text }}</div>{% endif %}
+  {% for erro in campo.errors %}<div class="campo-erro" role="alert">{{ erro }}</div>{% endfor %}
+</div>

@@ -1,0 +1,12 @@
+{% url 'contratos:editores' p.pk as url_form %}<form method="post" action="{{ url_form }}" {% if em_janela %}hx-post="{{ url_form }}" hx-target="#janela-conteudo"{% endif %}>{% csrf_token %}
+  {% include "parciais/janela_cabecalho.html" with titulo="Quem pode editar" subtitulo=p.numero_processo %}
+  <div class="modal-b">
+    <p class="small muted mt-0">Todos os usuários consultam o processo. Além do gestor, de quem cadastrou e dos administradores, as pessoas marcadas abaixo também podem editar tudo neste processo.</p>
+    <fieldset class="lista-marcar">
+      <legend class="invisivel">Autorizados a editar</legend>
+      {% for opcao in form.editores %}<label class="check">{{ opcao.tag }} {{ opcao.choice_label }}</label>{% empty %}<div class="empty small">Nenhum outro servidor ativo disponível.</div>{% endfor %}
+    </fieldset>
+    {% for erro in form.editores.errors %}<div class="campo-erro" role="alert">{{ erro }}</div>{% endfor %}
+  </div>
+  {% include "parciais/janela_rodape.html" with rotulo="Salvar" %}
+</form>
