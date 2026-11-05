@@ -14,3 +14,4 @@ deploy/certs/
 backups/
 *.log
 *.sql.gz
+db.sqlite3
