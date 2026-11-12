@@ -275,6 +275,9 @@ Usam um banco temporário no PostgreSQL; o usuário do banco precisa da permiss�
 ## 11. Segurança e LGPD
 
 - Senhas com Argon2; bloqueio de 15 minutos após 5 erros, por usuário + IP.
+- Rate-limiting no Nginx por IP (camada extra contra flood): limite mais apertado nas telas de acesso
+  (que fazem hashing Argon2) e um limite de conexões simultâneas. Ajuste as taxas em `deploy/nginx.conf`
+  (ou `deploy/nginx-sem-docker.conf`) se a rede tiver muitos usuários atrás de um mesmo IP.
 - Cookies protegidos (HttpOnly, Secure, SameSite) e proteção CSRF em todos os formulários.
 - Sessão: sem "Manter conectado", termina ao fechar o navegador ou após 2 horas parada. Com a opção marcada, dura
   12 horas (ajustável por `SESSAO_MANTER_CONECTADO_HORAS` no `.env`).
