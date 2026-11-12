@@ -75,8 +75,9 @@ LOGIN_URL = "contas:entrar"
 LOGIN_REDIRECT_URL = "contratos:painel"
 
 # Sessão: sem "Manter conectado", termina ao fechar o navegador ou após 2 horas parada.
-# Com "Manter conectado", dura 14 dias a partir do login.
-SESSION_COOKIE_AGE = 14 * 24 * 60 * 60
+# Com "Manter conectado", dura o tempo de SESSAO_MANTER_CONECTADO_HORAS a partir do login (padrão 12h).
+SESSAO_MANTER_CONECTADO_SEGUNDOS = env.int("SESSAO_MANTER_CONECTADO_HORAS", default=12) * 60 * 60
+SESSION_COOKIE_AGE = SESSAO_MANTER_CONECTADO_SEGUNDOS
 SESSAO_INATIVIDADE_SEGUNDOS = 2 * 60 * 60
 SESSION_COOKIE_HTTPONLY = True
 SESSION_COOKIE_SAMESITE = "Lax"

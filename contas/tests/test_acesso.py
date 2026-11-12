@@ -147,12 +147,17 @@ class SessaoTests(TestCase):
         self.entrar()
         self.assertTrue(self.client.session.get_expire_at_browser_close())
 
-    def test_com_manter_dura_14_dias(self):
+    def test_com_manter_dura_12_horas(self):
         self.entrar(manter="on")
         sessao = self.client.session
         self.assertFalse(sessao.get_expire_at_browser_close())
-        self.assertAlmostEqual(sessao.get_expiry_age(), 14 * 24 * 3600, delta=60)
+        self.assertAlmostEqual(sessao.get_expiry_age(), 12 * 3600, delta=60)
         self.assertTrue(sessao["manter_conectado"])
+
+    @override_settings(SESSAO_MANTER_CONECTADO_SEGUNDOS=3 * 3600)
+    def test_duracao_do_manter_e_configuravel(self):
+        self.entrar(manter="on")
+        self.assertAlmostEqual(self.client.session.get_expiry_age(), 3 * 3600, delta=60)
 
     def _envelhecer(self, segundos):
         sessao = self.client.session

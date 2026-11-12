@@ -58,6 +58,7 @@ para `/opt/contratos`.
 ```sh
 cd /opt/contratos
 cp .env.example .env
+chmod 600 .env                               # só o dono lê o arquivo de segredos
 nano .env                                    # veja a seção 6
 sh deploy/gerar-certificado.sh 192.168.0.10  # use o IP ou o nome do servidor
 docker compose up -d --build
@@ -191,6 +192,36 @@ Para restaurar (apaga os dados atuais, depois de pedir confirmação):
 sh scripts/restaurar.sh /mnt/backup/banco-AAAA-MM-DD_HHMM.sql.gz /mnt/backup/arquivos-AAAA-MM-DD_HHMM.tar.gz
 ```
 
+### Backup criptografado (recomendado quando o backup sai do servidor)
+
+Se o backup for para outra máquina ou mídia removível, criptografe-o. Gere um arquivo com uma senha forte,
+legível só pelo dono, e aponte `BACKUP_SENHA_ARQUIVO` para ele. A senha **nunca** vai na linha de comando nem no
+cron — só no arquivo.
+
+```sh
+umask 077                                        # garante a permissão 600 do arquivo criado abaixo
+mkdir -p /etc/contratos
+python3 -c "import secrets; print(secrets.token_urlsafe(32))" > /etc/contratos/backup.senha
+chmod 600 /etc/contratos/backup.senha            # só o dono lê a senha
+```
+
+Com a variável definida, os arquivos saem como `.sql.gz.gpg` e `.tar.gz.gpg` (GPG simétrico, AES256). Sem ela, o
+backup continua em `.sql.gz` e `.tar.gz`. Agendamento no cron:
+
+```cron
+0 22 * * * cd /opt/contratos && BACKUP_SENHA_ARQUIVO=/etc/contratos/backup.senha sh scripts/backup.sh /mnt/backup >> /var/log/contratos-backup.log 2>&1
+```
+
+Para restaurar um backup criptografado, use a **mesma** senha:
+
+```sh
+BACKUP_SENHA_ARQUIVO=/etc/contratos/backup.senha sh scripts/restaurar.sh \
+    /mnt/backup/banco-AAAA-MM-DD_HHMM.sql.gz.gpg /mnt/backup/arquivos-AAAA-MM-DD_HHMM.tar.gz.gpg
+```
+
+**Sem essa senha o backup não pode ser restaurado.** Guarde o arquivo `backup.senha` em local seguro e separado do
+backup (por exemplo, em um gerenciador de senhas): perder a senha é perder o backup.
+
 Guarde também o `.env` em local seguro: sem a `SECRET_KEY` e as senhas, a restauração fica mais trabalhosa. Faça um
 teste de restauração em outra máquina depois de instalar: backup que nunca foi restaurado não é garantia.
 
@@ -210,6 +241,17 @@ sudo -u contratos venv/bin/python manage.py migrate
 sudo -u contratos venv/bin/python manage.py collectstatic --noinput
 sudo systemctl restart contratos
 ```
+
+### Rotina de atualização (mensal)
+
+Uma vez por mês, com um backup recente em mãos ([seção 7](#7-backup-e-restauração)):
+
+1. **Faça o backup antes** de qualquer alteração.
+2. **Atualize o Ubuntu:** `sudo apt update && sudo apt upgrade`.
+3. **Atualize o Django dentro da série 5.2.x** em `requirements.txt` (ex.: `Django==5.2.z`, a última correção da
+   série 5.2). Não pule para 5.3 ou 6.x sem testar com calma — a série 5.2 recebe correções de segurança.
+4. **Rode os testes:** `python manage.py test`.
+5. **Recrie os contêineres:** `docker compose pull && docker compose up -d --build`.
 
 ## 9. Dados de exemplo
 
@@ -234,10 +276,15 @@ Usam um banco temporário no PostgreSQL; o usuário do banco precisa da permiss�
 
 - Senhas com Argon2; bloqueio de 15 minutos após 5 erros, por usuário + IP.
 - Cookies protegidos (HttpOnly, Secure, SameSite) e proteção CSRF em todos os formulários.
+- Sessão: sem "Manter conectado", termina ao fechar o navegador ou após 2 horas parada. Com a opção marcada, dura
+  12 horas (ajustável por `SESSAO_MANTER_CONECTADO_HORAS` no `.env`).
 - Toda página exige login, e as permissões são conferidas no servidor em cada ação.
 - Upload só de PDF, JPG e PNG, até 20 MB, com verificação do conteúdo real e nome aleatório no disco. Os arquivos
   ficam fora da área pública e só são entregues a quem está logado.
-- Nenhum segredo no código: tudo vem do `.env`, que não vai para o controle de versão.
+- Nenhum segredo no código: tudo vem do `.env`, que não vai para o controle de versão. Em produção, deixe o `.env`
+  com permissão 600 (`chmod 600 .env`).
+- Backup (banco e arquivos do Diário Oficial) com retenção de 30 dias e criptografia opcional (GPG simétrico,
+  AES256) para quando o backup sai do servidor ([seção 7](#7-backup-e-restauração)).
 - **Dados pessoais coletados:** só os necessários para identificar o usuário e controlar o acesso (nome, usuário,
   matrícula, setor, cargo, e-mail institucional e motivo do acesso).
 - **Auditoria:** acessos e alterações ficam registrados, com o IP, e podem ser consultados pelo administrador. O

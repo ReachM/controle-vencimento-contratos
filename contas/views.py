@@ -29,13 +29,13 @@ from .models import Usuario
 from .utils import admin_obrigatorio, destino_seguro, redirecionar, render_janela
 
 BACKEND = "django.contrib.auth.backends.ModelBackend"
-DURACAO_MANTER_CONECTADO = timedelta(days=14)
 
 
 def _iniciar_sessao(request, usuario, manter=False):
     login(request, usuario, backend=BACKEND)
     if manter:
-        request.session.set_expiry(timezone.now() + DURACAO_MANTER_CONECTADO)
+        duracao = timedelta(seconds=settings.SESSAO_MANTER_CONECTADO_SEGUNDOS)
+        request.session.set_expiry(timezone.now() + duracao)
         request.session["manter_conectado"] = True
     else:
         request.session.set_expiry(0)  # termina ao fechar o navegador
