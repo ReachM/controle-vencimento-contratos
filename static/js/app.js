@@ -5,6 +5,8 @@
 
   // Largura/altura das barras vêm em data-* e são aplicadas aqui: assim a política de segurança
   // de conteúdo (CSP) pode proibir estilos embutidos no HTML. O valor é uma porcentagem (0 a 100).
+  // As barras são decorativas: sem JavaScript, o preenchimento colorido não aparece — decisão
+  // consciente, já que o percentual em texto ao lado (ex.: "37,5% pago") é a informação essencial.
   function aplicarBarras(raiz) {
     raiz.querySelectorAll("[data-largura]").forEach(function (el) {
       el.style.width = el.dataset.largura + "%";
