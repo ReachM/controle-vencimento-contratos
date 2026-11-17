@@ -42,7 +42,7 @@
           <div><div class="k">(=) Valor devedor</div><div class="v num {% if valor_devedor <= 0 %}texto-verde{% else %}texto-vermelho{% endif %}">{{ valor_devedor|brl }}</div><div class="small muted">{% if valor_devedor <= 0 %}contrato quitado{% elif equivalente %}equivale a {{ equivalente }} parcela(s){% else %}ainda falta pagar{% endif %}</div></div>
         </div>
         <div class="area-barra">
-          <div class="bar barra-alta {{ classe_barra }}"><i style="width:{{ largura }}%"></i></div>
+          <div class="bar barra-alta {{ classe_barra }}"><i data-largura="{{ largura }}"></i></div>
           <div class="small mt-6">{{ perc_pago }} do contrato pago{% if atrasadas %} · <b class="texto-vermelho">{{ atrasadas }} parcela(s) em atraso ({{ divida|brl }})</b>{% endif %}{% if projecao.falta > 0 %} · <b class="texto-vermelho">o valor devedor não cobre as parcelas restantes — avaliar termo aditivo de valor (faltam {{ projecao.falta|brl }})</b>{% endif %}</div>
         </div>
         {% if not p.dia_pagamento %}

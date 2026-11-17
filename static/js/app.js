@@ -3,6 +3,18 @@
   const janela = document.getElementById("janela");
   document.documentElement.classList.add("js");
 
+  // Largura/altura das barras vêm em data-* e são aplicadas aqui: assim a política de segurança
+  // de conteúdo (CSP) pode proibir estilos embutidos no HTML. O valor é uma porcentagem (0 a 100).
+  function aplicarBarras(raiz) {
+    raiz.querySelectorAll("[data-largura]").forEach(function (el) {
+      el.style.width = el.dataset.largura + "%";
+    });
+    raiz.querySelectorAll("[data-altura]").forEach(function (el) {
+      el.style.height = el.dataset.altura + "%";
+    });
+  }
+  aplicarBarras(document);
+
   // Confirmação antes de ações sensíveis
   document.addEventListener("submit", function (evento) {
     const mensagem = evento.target.dataset.confirmar;
@@ -63,6 +75,7 @@
 
   // Abre a janela quando o formulário chega do servidor (HTMX)
   document.body.addEventListener("htmx:afterSwap", function (evento) {
+    aplicarBarras(evento.detail.target);
     if (evento.detail.target.id !== "janela-conteudo") return;
     ajustarAditivo(janela);
     if (!janela.open) janela.showModal();

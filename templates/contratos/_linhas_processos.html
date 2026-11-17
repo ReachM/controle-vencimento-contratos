@@ -9,7 +9,7 @@
   </td>
   <td class="num col-pagamentos">
     <div class="small">{% if r.processo.dia_pagamento %}{{ r.pagas }} de {{ r.parcelas }} parcelas pagas{% else %}parcelas não informadas{% endif %}</div>
-    <div class="bar {{ r.classe_barra }}"><i style="width:{{ r.largura }}%"></i></div>
+    <div class="bar {{ r.classe_barra }}"><i data-largura="{{ r.largura }}"></i></div>
     <div class="small muted">{{ r.perc_texto }} pago</div>
     {% if r.atrasadas %}<div class="small texto-vermelho">{{ r.atrasadas }} parcela(s) em atraso</div>{% endif %}
   </td>

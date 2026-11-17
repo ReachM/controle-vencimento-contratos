@@ -341,7 +341,7 @@ class ListaTests(TestCase):
     def test_largura_da_barra_usa_ponto_decimal(self):
         vence_em(200, numero_processo="P-BARRA", valor_inicial=D("100.00"), valor_pago_antes=D("37.50"))
         resposta = self.client.get(reverse("contratos:processos"), {"q": "P-BARRA"})
-        self.assertContains(resposta, "width:37.5%")
+        self.assertContains(resposta, 'data-largura="37.5"')
         self.assertContains(resposta, "37,5% pago")
 
     def test_conteudo_digitado_e_escapado(self):

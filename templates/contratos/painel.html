@@ -58,7 +58,7 @@
       <div class="card-h"><h3>📅 Vencimentos nos próximos 12 meses</h3></div>
       <div class="card-b">
         <div class="chart" aria-hidden="true">
-          {% for c in grafico %}<div class="col {{ c.classe }}" title="{{ c.rotulo }}: {{ c.quantidade }} contrato(s){% if c.contratos %} — {{ c.contratos }}{% endif %}"><b>{% if c.quantidade %}{{ c.quantidade }}{% endif %}</b><i style="height:{{ c.altura }}%"></i><span>{{ c.mes }}<em>/{{ c.ano }}</em></span></div>{% endfor %}
+          {% for c in grafico %}<div class="col {{ c.classe }}" title="{{ c.rotulo }}: {{ c.quantidade }} contrato(s){% if c.contratos %} — {{ c.contratos }}{% endif %}"><b>{% if c.quantidade %}{{ c.quantidade }}{% endif %}</b><i data-altura="{{ c.altura }}"></i><span>{{ c.mes }}<em>/{{ c.ano }}</em></span></div>{% endfor %}
         </div>
         <div class="invisivel"><table><caption>Quantidade de contratos que vencem por mês</caption><thead><tr><th>Mês</th><th>Contratos</th></tr></thead><tbody>{% for c in grafico %}<tr><td>{{ c.rotulo }}</td><td>{{ c.quantidade }}</td></tr>{% endfor %}</tbody></table></div>
       </div>

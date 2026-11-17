@@ -64,7 +64,7 @@ class PoliticaConteudo:
     """Só permite scripts e demais recursos servidos pelo próprio sistema."""
 
     POLITICA = (
-        "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; "
+        "default-src 'self'; img-src 'self' data:; "
         "object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
     )
 
